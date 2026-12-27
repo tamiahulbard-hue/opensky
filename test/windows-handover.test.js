@@ -969,6 +969,62 @@ test("at 150% the pointer, label and click use one physical pixel, including the
   }
 });
 
+test("Windows resizes a visible overlay when the origin stays put but the scale changes", async (t) => {
+  const desk = scaled(t);
+  const label = { action: "label", text: "Here", x: 1000, y: 1000 };
+  await desk.api.act([label], true);
+  assert.deepEqual(desk.overlayBounds, desk.display.bounds);
+  desk.display = {
+    id: 1,
+    scaleFactor: 1.25,
+    bounds: { x: 0, y: 0, width: 2048, height: 1152 },
+  };
+  let shown;
+  desk.onMark = (_, pixel) => {
+    shown = pixel;
+  };
+  await desk.api.act([label], true);
+  assert.deepEqual(desk.overlayBounds, desk.display.bounds);
+  assert.deepEqual(shown, { x: 2559, y: 1439 });
+});
+
+test("a scaled display left of the primary keeps marks local and clicks on the same physical pixel", async (t) => {
+  for (const scaleFactor of [1.25, 1.5, 1.75, 2]) {
+    const desk = twoScreens(t);
+    const width = Math.round(2560 / scaleFactor);
+    const height = Math.round(1440 / scaleFactor);
+    const bounds = { x: -width, y: 0, width, height };
+    desk.displays[1] = { id: 2, bounds, scaleFactor };
+    const pixels = { x: -2560, y: 0, width: 2560, height: 1440 };
+    desk.toPixels = (area) => (area.x < 0 ? pixels : area);
+    desk.focused = () => ({ window: "video", frame: pixels });
+    const marks = [];
+    desk.at = { x: 300, y: 240 };
+    desk.driver.move = (place) => {
+      desk.at = place;
+    };
+    desk.driver.click = (place) => desk.sent.push(place);
+    desk.onMark = (mark, pixel) => {
+      if (mark.action !== "tap") marks.push([mark.action, pixel]);
+    };
+    const point = { x: 1000, y: 1000 };
+    await desk.api.act(
+      [
+        { action: "label", text: "Here", ...point },
+        { action: "click", ...point },
+      ],
+      true,
+    );
+    const corner = { x: 2559, y: 1439 };
+    assert.deepEqual(marks, [
+      ["label", corner],
+      ["pointer", corner],
+    ]);
+    assert.deepEqual(desk.sent, [{ x: -1, y: 1439 }]);
+    assert.deepEqual(desk.at, { x: 300, y: 240 });
+  }
+});
+
 test("a model click without coordinates reviews the original physical cursor before any input", async (t) => {
   for (const action of ["click", "double_click", "right_click"]) {
     const desk = scaled(t);
@@ -1146,6 +1202,31 @@ test("a new OEM keyboard press during review blocks Windows input", async (t) =>
     assert.deepEqual(desk.sent, []);
   }
 });
+
+for (const interruption of ["switch", "stop", "click", "key", "focus"]) {
+  test(`Windows cancels the next character on a ${interruption} as the foreground check resolves`, async (t) => {
+    const desk = working(t);
+    const read = desk.driver.active;
+    let interrupted = false;
+    desk.driver.active = () => {
+      const seen = read();
+      if (desk.sent.length === 1 && !interrupted) {
+        interrupted = true;
+        queueMicrotask(() => {
+          if (interruption === "switch") desk.front = "chat";
+          if (interruption === "stop") desk.api.stop();
+          if (interruption === "click") desk.clicks++;
+          if (interruption === "key") desk.down.add(CTRL);
+          if (interruption === "focus") desk.barFocused = true;
+        });
+      }
+      return seen;
+    };
+    await assert.rejects(desk.api.act([{ action: "type", text: "中🌐文" }]));
+    assert(interrupted);
+    assert.deepEqual(desk.sent, [["editor", "中"]]);
+  });
+}
 
 test("typing carries on after a moment without a window, and never elsewhere", async (t) => {
   for (const [next, text] of [

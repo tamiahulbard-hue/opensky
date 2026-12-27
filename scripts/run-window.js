@@ -11,14 +11,26 @@ if (name === "windows-arrows" || name === "windows-readback")
 else if (name === "x11-capture")
   require("./x11-capture").checkXvfb(process.env);
 else if (
-  !["desktop-bench-window", "browser-smoke", "check-scroll-pictures"].includes(
-    name,
-  )
+  ![
+    "desktop-bench-window",
+    "browser-smoke",
+    "check-scroll-pictures",
+    "practice-smoke",
+  ].includes(name)
 )
   throw Error("Unknown window test.");
 const profile = mkdtempSync(join(tmpdir(), "opensky-window-test-"));
 try {
-  const env = { ...process.env };
+  const env =
+    name === "practice-smoke"
+      ? Object.fromEntries(
+          Object.entries(process.env).filter(([key]) =>
+            /^(systemroot|windir|temp|tmp|path|display|xauthority|xdg_runtime_dir|wayland_display)$/i.test(
+              key,
+            ),
+          ),
+        )
+      : { ...process.env };
   delete env.ELECTRON_RUN_AS_NODE;
   const flags = usesX11Overlay(env, process.platform)
     ? ["--ozone-platform=x11"]

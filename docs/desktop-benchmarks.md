@@ -44,6 +44,20 @@ The Windows branch based on `1740d9e` ran on Windows x64 build 22631 with Node.j
 
 Open verification items include real keyboard layouts, mixed-DPI displays, audio and image encoding, release of live streams and a real model's interpretation of follow-ups. The separate Electron smoke run timed out waiting for the practice heading to receive focus.
 
+### Windows regression checks
+
+Run `node --test test/windows-handover.test.js test/setup-window.test.js` to reproduce the following cases with synthetic events. These checks are separate from the timed baseline.
+
+| Test condition | Observed before the fix | Required outcome |
+| --- | --- | --- |
+| A window switch, Stop or click arrives as the foreground lookup resolves during Chinese text entry | One more character was sent, possibly to another window. | Only the first character reaches the editor. No remaining character is sent. The same check covers a held modifier and focus returning to the bar. |
+| The scale changes from 150% to 125% on a 2560 × 1440 screen at the same origin | The visible overlay kept its old 1707 × 960 bounds. | The next label uses 2048 × 1152 logical units and can reach the last physical pixel. |
+| Shift+Tab arrives before the first practice card, or a stale first card arrives after a live update | The heading received focus instead of Skip, or an older card replaced the current one. | The latest card stays in place. Skip receives focus unless the panel lost focus. |
+
+The handover tests also put a simulated secondary monitor to the left of the primary at 125%, 150%, 175% and 200%. The label and pointer must agree at the bottom right, the click must land on the last pixel before the primary and the cursor must return to its starting point.
+
+Run `npm run smoke:practice` on a desktop to check the [same Tab sequence](../scripts/practice-navigation.js) as the full setup smoke test. It uses temporary Electron windows, local pages, synthetic events and a minimal settings bridge. It skips the main app startup, connections, media and native input. A pass covers the window handoff only. The earlier timeout in the complete setup flow still needs an end-to-end retest.
+
 ## What has to pass
 
 Each case checks the exact controls that came up for review, the sequence of clicks the test app received, its final page and checkbox state, and the reason replay finished or paused. A reported success by itself cannot pass a case. The [test suite](../test/desktop-benchmarks.test.js) runs the in-memory checks and deliberately misdirects a click in a separate test to check the scoring.

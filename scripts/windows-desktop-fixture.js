@@ -252,7 +252,9 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
       previous = "editor";
       visibility = { park: () => false, restore() {} };
       overlay = { isDestroyed: () => false, isVisible: () => true, hide() {},
-        setBounds() {}, showInactive() {}, setContentProtection() {},
+        getBounds: () => state.overlayBounds,
+        setBounds(bounds) { state.overlayBounds = { ...bounds }; },
+        showInactive() {}, setContentProtection() {},
         webContents: { send: (_, mark, pixel) => {
           if (!mark) return;
           state.marks.push(mark.text);

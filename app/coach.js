@@ -2,6 +2,10 @@
 // button was pressed. The tasks themselves run through the bar.
 const $ = (id) => document.getElementById(id);
 const tell = (action) => () => sky.send("coach", action);
+let pendingSkip = false;
+window.addEventListener("blur", () => {
+  pendingSkip = false;
+});
 function guide(card) {
   if (!card) return;
   $("title").textContent = card.title;
@@ -17,12 +21,17 @@ function guide(card) {
       ? btn("pri", card.next, tell("next"))
       : h("button.link", { onclick: tell("next") }, card.skip),
   );
-  if (document.hasFocus()) $("title").focus();
+  if (document.hasFocus())
+    (pendingSkip ? $("row").lastElementChild : $("title")).focus();
+  pendingSkip = false;
 }
 sky.on((name, data) => {
   if (name === "guide") guide(data);
-  if (name === "focus")
-    (data ? $("row").lastElementChild : $("title"))?.focus();
+  if (name === "focus") {
+    const target = data ? $("row").lastElementChild : $("title");
+    pendingSkip = !target;
+    target?.focus();
+  }
 });
 document.onkeydown = (event) => {
   if (
@@ -47,5 +56,7 @@ new ResizeObserver(() => sky.send("height", $("coach").offsetHeight)).observe(
 sky.invoke("settings").then(async (prefs) => {
   setPlatform(prefs.platform);
   setUiLanguage(prefs.locale);
-  guide(await sky.invoke("setup", "card"));
+  // A live guide may already have arrived while either request was pending.
+  const initial = await sky.invoke("setup", "card");
+  if (!$("row").lastElementChild) guide(initial);
 });

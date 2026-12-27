@@ -2198,7 +2198,8 @@ function sendMark(step, point, bounds) {
 function coverScreen() {
   const { bounds } = shared();
   const now = overlay.isVisible() && overlay.getBounds?.();
-  if (now && ["x", "y"].every((k) => now[k] === bounds[k])) return;
+  if (now && ["x", "y", "width", "height"].every((k) => now[k] === bounds[k]))
+    return;
   overlay.setBounds(bounds);
   // Between displays with another scale, Windows sizes a window for the old one.
   if (windows && multiple()) overlay.setBounds(bounds);
@@ -2777,6 +2778,17 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
     };
     starts({ strokes: mac && a === "press" ? 1 : 0 });
     const stays = !localOnly && target ? guard.stays() : null;
+    // Resolving the foreground lookup yields to other callbacks. Keep these
+    // last checks and the Windows input call in the same synchronous turn.
+    const checkWindowsKeys = () => {
+      signal.throwIfAborted();
+      checkCapture?.();
+      stays?.();
+      if (bar.isFocused() || driver.typing())
+        throw Error("Paused · You took control");
+      if (!target || driver.active() !== target)
+        throw Error("Paused · The target changed. Ask again.");
+    };
     const verify = async () => {
       if (localOnly) return;
       if (token !== epoch) throw Error("Cancelled");
@@ -2989,6 +3001,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
         globalShortcut.isRegistered("Escape");
       if (sendEscape) globalShortcut.unregister("Escape");
       try {
+        if (windows) checkWindowsKeys();
         await driver.press(s.text, signal, target);
       } finally {
         if (sendEscape && token === epoch && (busy || voice)) watchEscape();
@@ -3012,7 +3025,14 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
     else if (a === "type" && process.platform === "win32")
       await typeWindowsText(
         s.text,
-        driver,
+        {
+          active: driver.active,
+          passing: driver.passing,
+          type(character) {
+            checkWindowsKeys();
+            return driver.type(character);
+          },
+        },
         async () => {
           await check();
           await stays?.();

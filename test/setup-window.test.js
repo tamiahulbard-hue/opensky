@@ -11,6 +11,103 @@ Module._load = function (name, ...rest) {
 const { whenDrawn } = require("../app/setup-window");
 Module._load = load;
 
+function renderCoach() {
+  const { readFileSync } = require("node:fs");
+  const { runInNewContext } = require("node:vm");
+  const initial = Promise.withResolvers();
+  const requested = Promise.withResolvers();
+  const element = (textContent) => ({
+    textContent,
+    focus() {
+      page.current = this;
+    },
+  });
+  const nodes = {
+    title: element(),
+    text: element(),
+    row: {
+      replaceChildren(back, dots, next) {
+        this.firstElementChild = back;
+        this.lastElementChild = next;
+      },
+    },
+  };
+  const page = {
+    focused: true,
+    window: {
+      addEventListener(name, fn) {
+        this[name] = fn;
+      },
+    },
+    document: {
+      getElementById: (id) => nodes[id],
+      hasFocus: () => page.focused,
+    },
+    ResizeObserver: class {
+      observe() {}
+    },
+    setPlatform() {},
+    setUiLanguage() {},
+    round: () => element("Back"),
+    h: (tag, props, text) => element(text),
+    sky: {
+      on(fn) {
+        page.receive = fn;
+      },
+      invoke(name) {
+        if (name === "settings") return Promise.resolve({});
+        requested.resolve();
+        return initial.promise;
+      },
+    },
+    nodes,
+    requested: requested.promise,
+    async load(card) {
+      initial.resolve(card);
+      await new Promise(setImmediate);
+    },
+  };
+  runInNewContext(
+    readFileSync(require.resolve("../app/coach.js"), "utf8"),
+    page,
+  );
+  return page;
+}
+
+test("Shift+Tab can reach Skip before the first practice card loads", async () => {
+  const page = renderCoach();
+  page.receive("focus", true);
+  await page.load({ title: "First", skip: "Skip" });
+  assert.equal(page.current, page.nodes.row.lastElementChild);
+  assert.equal(page.current.textContent, "Skip");
+});
+
+test("the initial practice reply cannot replace a newer card or steal focus", async () => {
+  const page = renderCoach();
+  await page.requested;
+  page.receive("guide", { title: "Second", skip: "Skip" });
+  page.receive("focus", true);
+  const skip = page.current;
+  await page.load({ title: "First", skip: "Skip" });
+  assert.equal(page.nodes.title.textContent, "Second");
+  assert.equal(page.current, skip);
+  assert.equal(page.nodes.row.lastElementChild, skip);
+});
+
+test("a pending Skip request expires when the panel loses focus", async () => {
+  const page = renderCoach();
+  page.receive("focus", true);
+  page.focused = false;
+  page.window.blur();
+  page.focused = true;
+  await page.load({ title: "First", skip: "Skip" });
+  assert.equal(page.current, page.nodes.title);
+  page.focused = false;
+  page.current = undefined;
+  page.receive("guide", { title: "Second", skip: "Skip" });
+  assert.equal(page.current, undefined);
+});
+
 function renderSetup(prefs, invoke) {
   const { readFileSync } = require("node:fs");
   const { runInNewContext } = require("node:vm");

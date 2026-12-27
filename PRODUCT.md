@@ -410,6 +410,8 @@ Press <kbd>Ctrl</kbd> + <kbd>Space</kbd> (<kbd>⌃</kbd> <kbd>Space</kbd> on a M
 
 ## Voice
 
+On the Windows branch, local speech detection limits short keyboard peaks during a pause as well as at the beginning. This leaves the audio unchanged. The bar suppresses partial text for a recognized literal typing command. Local vision and chat completion connections omit that command from the completion message.
+
 On a Mac and on Windows, voice works as soon as you install Opensky. A speech program called Whisper is inside the app and turns what you say into text on your computer. It’s free and works offline, and your AI only gets the text.
 
 On Linux, setup checks for Whisper on this computer. It checks again when you return from [the guide](docs/local.md#add-voice-with-whisper). If Whisper is ready, **Turn on microphone** starts a local trial and chooses local transcription for ChatGPT. The check alone never starts listening. **Type for now** leaves voice off until you turn it on in Settings.
@@ -470,6 +472,8 @@ When detecting the start of a local request, Opensky limits how much a short noi
 
 ## Built-in commands
 
+With Chinese or automatic language selection, `输入：` and `輸入：` introduce literal text. The short form `输入停止` types the word 停止. An entire spoken `停止操作` ends the session. Within 15 seconds of a completed local scroll, `再滑一点` moves 200 units and `繼續捲動` moves 600 in the same direction. A single completed instruction such as `打开计算器，改成浏览器` opens only the browser. Both halves must identify known commands of the same kind. Compound requests such as `往下滑，再发送` do not run a partial shortcut.
+
 Opensky understands many short requests by itself. They run at once, don’t need an AI and don’t send a picture of your screen. They work even if you haven’t chosen an AI.
 
 | For | Try |
@@ -524,6 +528,8 @@ Type `open browser https://example.org/` to open a site in its own window. Type 
 **Code and tests.** [Commands](app/browser-commands.js), [browser](app/browser/index.js), [page controls](app/browser/control.js), [approval tests](test/browser-commands.test.js), [browser tests](test/browser.test.js) and [Chromium smoke test](scripts/browser-smoke.js).
 
 ## Seeing the screen
+
+On Windows a Live connection keeps at most one idle sample in flight. A request supersedes the older sample. Stop releases pending capture callbacks and a closed connection cannot start a new capture. Local label recognition keeps one active bitmap and up to two waiting images. An evicted image returns no match.
 
 Your AI needs to see the screen to help with it. Opensky takes a picture of the shared screen when you ask for something and another after each batch of steps. Pictures are reduced to at most 1,440 pixels on the longest side.
 
@@ -719,6 +725,8 @@ This is how Opensky earns trust. It doesn’t ask about every click, because peo
 
 ## Stopping and taking over
 
+On Windows, locking the session or suspending the computer stops the active task and clears its pending input. Both lock and sleep must have ended before another task can start. Neither unlock nor resume restarts the microphone. Stop clears the previous retry target. If you start dragging while Opensky borrows the pointer on Windows, it releases the pointer without pulling it back.
+
 You never have to fight Opensky for your computer.
 
 | You do this | Opensky does this |
@@ -750,6 +758,8 @@ On Linux, people can choose how much mouse movement counts, under **Settings →
 **Code and tests.** `stop`, `cancel` and `finish` in [main.js](app/main.js), and [input-guard.js](app/input-guard.js) to notice that you’ve taken over. Tests: [input guard](test/input-guard.test.js), [Windows handover](test/windows-handover.test.js), [window lifecycle](test/window-lifecycle.test.js), and the [smoke test](scripts/smoke.js) in a real window.
 
 ## Pointing things out
+
+Windows understands a short, read-only follow-up to a Chinese label request. After `指出刷新率`, try `这个呢`, `上一个呢` or `旁边这个呢`. The last two labels are available for up to 15 seconds each. The neighbor must be the only nearby control horizontally aligned with the original. The app reads the controls again and checks their identities. When the target is unclear it asks for the full name. These requests never click. The arrow disappears if a local check can no longer confirm the target, and always expires after seven seconds.
 
 Sometimes you want to be shown, not helped. Ask “Where do I turn on captions?” or say “Point to the Search button”, and Opensky marks it on your screen. You do the clicking.
 
@@ -1029,6 +1039,8 @@ Things go wrong: the internet drops, a key expires, a plan runs out. Opensky say
 
 ## Updates
 
+The Windows fork uses the release page of [tamiahulbard-hue/opensky](https://github.com/tamiahulbard-hue/opensky/releases). It accepts only matching OpenskyWindows asset names. An update requires manual installation. The automatic installation instructions below apply to upstream builds.
+
 Opensky keeps itself up to date. Once a day it asks GitHub whether there’s a new version, downloads it in the background and installs it when you quit.
 
 ### Rules
@@ -1212,6 +1224,8 @@ flowchart LR
 | Command line | Everything in [app/headless](app/headless) |
 
 ## Testing and releasing
+
+The Windows fork has a [separate build profile](scripts/windows-build.js) and [acceptance report](docs/windows-acceptance.zh-CN.md). Use `npm run pack:windows` for a local x64 build with publishing disabled. Keep the upstream distribution commands separate.
 
 | Check | What it does | When |
 | --- | --- | --- |

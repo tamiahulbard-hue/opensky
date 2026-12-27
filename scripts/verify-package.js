@@ -19,7 +19,13 @@ module.exports = async ({
           "Resources",
         )
       : join(appOutDir, "resources");
-  verifyResources(root, electronPlatformName, cpu, packager.projectDir);
+  verifyResources(
+    root,
+    electronPlatformName,
+    cpu,
+    packager.projectDir,
+    packager.appInfo.id,
+  );
 };
 
 // Recheck what was downloaded using the same checks as the build hook.
@@ -30,13 +36,23 @@ if (require.main === module) {
     require("../package.json"),
     tag,
   );
-  verifyResources(root, process.platform, process.arch, join(__dirname, ".."));
+  const appId =
+    process.argv[4] === "--windows-fork"
+      ? require("../app/windows-fork").id
+      : undefined;
+  verifyResources(
+    root,
+    process.platform,
+    process.arch,
+    join(__dirname, ".."),
+    appId,
+  );
   console.log(
     "Packaged app code, assets and entry point match the release checkout.",
   );
 }
 
-function verifyResources(root, electronPlatformName, cpu, projectDir) {
+function verifyResources(root, electronPlatformName, cpu, projectDir, appId) {
   const entries = verifySources(
     join(root, "app.asar"),
     projectDir,
@@ -117,12 +133,14 @@ function verifyResources(root, electronPlatformName, cpu, projectDir) {
         ". Install dependencies on the target platform before packaging.",
     );
   if (electronPlatformName === "win32") {
+    const fork = require("../app/windows-fork");
+    const executable = appId === fork.id ? fork.product : "Opensky";
     if (cpu === "x64" && ported.length < 2)
       console.warn(
         "Local AI will be slow on Windows for ARM. Run npm run servers:arm64 before a release.",
       );
     for (const [file, machine] of [
-      [join(root, "..", "Opensky.exe"), cpu],
+      [join(root, "..", executable + ".exe"), cpu],
       [binding, cpu],
       [join(root, "llama", "llama-server.exe"), cpu],
       ...require("../app/whisper")

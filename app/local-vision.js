@@ -316,7 +316,9 @@ class LocalVision {
           const result = await this.act(validate([step]), true);
           if (signal.aborted) return;
           this.shortcuts.completed(step);
-          this.done(result || "Done · " + text);
+          this.done(
+            result || (step.action === "type" ? "Done" : "Done · " + text),
+          );
           return;
         }
       }

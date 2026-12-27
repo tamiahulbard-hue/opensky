@@ -122,6 +122,10 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
           state.ended.push({ ...data.notice, ...data });
           state.onEnd?.();
         }
+        if (name === "media" && state.onMedia)
+          return state.onMedia(data, (value) =>
+            ipcMain.emit("result", { sender: bar.webContents }, data.id, value),
+          );
         if (name === "media" && state.picture)
           ipcMain.emit(
             "result",
@@ -133,6 +137,7 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
     },
   };
   const ipcMain = new EventEmitter();
+  const powerMonitor = new EventEmitter();
   ipcMain.handle = (name, handler) => {
     if (name === "voice")
       state.startVoice = () => handler({ sender: bar.webContents });
@@ -148,6 +153,7 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
         },
       },
       ipcMain,
+      powerMonitor,
       globalShortcut: {
         register() {},
         unregister() {},
@@ -248,6 +254,7 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
     readFileSync(filename, "utf8") +
       `\nconfig = { provider: "google", reviewMode: "all" };
       bar = state.bar;
+      watchWindowsSession();
       locale = state.locale;
       previous = "editor";
       visibility = { park: () => false, restore() {} };
@@ -269,6 +276,7 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
         async ask(text) { state.question = text; arm(); } };
       return {
         run, act, stop, arm, finish, rested, choose,
+        queued: () => requests.size,
         selectScreen(id) {
           settings = () => ({ screens: workScreen.options() });
           return change("workScreen", id);
@@ -381,7 +389,7 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
     bar.blur = () => state.switchTo(window);
     bar.hide = () => state.switchTo(window);
   };
-  return Object.assign(state, { driver, api, pass });
+  return Object.assign(state, { driver, api, pass, powerMonitor });
 }
 // The display that shows most of a rectangle, like Electron.
 function nearest(displays, { x, y, width, height }) {

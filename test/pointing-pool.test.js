@@ -119,6 +119,28 @@ test("empty, unreadable and cancelled frames never reach the OCR worker", async 
   assert.equal(pool.worker, null);
 });
 
+test("slow OCR keeps at most two waiting frames and drops the oldest queued work", async () => {
+  const worker = new FakeWorker();
+  const pool = poolWith(worker);
+  try {
+    const jobs = Array.from({ length: 24 }, (_, i) => pool.read("frame" + i));
+    assert.equal(pool.pending.size, 3);
+    assert.equal(pool.queue.length, 2);
+    assert.deepEqual(
+      await Promise.all(jobs.slice(1, 22)),
+      Array(21).fill(null),
+    );
+    for (const id of [1, 23, 24]) {
+      assert.equal(worker.jobs.at(-1).id, id);
+      worker.emit("message", { id, words: [{ text: "label" }] });
+      assert.equal((await jobs[id - 1]).words[0].text, "label");
+    }
+    assert.equal(pool.pending.size, 0);
+  } finally {
+    pool.close();
+  }
+});
+
 test("reuses one worker across sequential pointing requests", async () => {
   const worker = new FakeWorker();
   let created = 0;

@@ -227,6 +227,8 @@ To repair an old entry, Opensky runs Apple’s `tccutil reset` when you press th
 
 ## Update checks
 
+The Windows fork checks the GitHub release catalog for `tamiahulbard-hue/opensky` using the existing update preference. The only offered action is opening the matching release page. The fork rejects upstream package names and disables automatic download and installation. The upstream installation behavior below does not apply to the Windows fork.
+
 The installed app asks GitHub for public releases shortly after it starts and every 24 hours while it runs. The request contains no commands, settings, API keys, screenshots or audio. GitHub receives your IP address. Before the first check, a message in the bar names GitHub and offers **Keep on** or **Turn off**. Nothing is sent until that message has been on your screen. If you don’t answer, updates stay on. If you turned checks off in an earlier version, they stay off. Change it under **Settings → More → Updates → Update automatically**.
 
 When there’s a new version, Opensky downloads it in the background without asking. It installs when you quit Opensky or press **Restart**, and never restarts by itself. If you turn updates off after a download, that version can still install when you quit on a Mac. A copy that can’t replace itself, such as the Windows ZIP or the Linux archive, only shows a link. **Check for updates** works either way and asks before it downloads.
@@ -234,6 +236,10 @@ When there’s a new version, Opensky downloads it in the background without ask
 The updater checks the file against the SHA-512 digest in the release metadata. Mac updates also require a valid app signature, and Windows updates one from the same publisher. The Linux AppImage and its digest come from the same GitHub release, so this check alone cannot protect against a compromised release account.
 
 ## Where keys and settings live
+
+The Windows fork uses a separate `%APPDATA%\OpenskyWindows` profile for settings and Chromium session data. It does not import upstream credentials. An explicitly isolated test profile remains separate. Closing a session, locking Windows or suspending the computer invalidates pending actions and screen requests.
+
+Chinese pointing follow-ups keep at most two local control references in process memory for 15 seconds. Each includes the display, window, control ID, role, label and lookup time. During the seven-second mark, the Windows accessibility helper can check that same target again every 650 ms. It does not take a screenshot or send data to a model for this check. Stop clears the references. The optional synthetic soak test writes only timings, counts and process resource statistics when its output is redirected.
 
 - Opensky ships without provider keys. It encrypts saved keys with Electron’s `safeStorage`. On Linux, it won’t save a key if the only available backend is `basic_text`. You can also use [environment variables](README.md#choose-a-connection).
 - On startup, Opensky keeps its provider credentials in the main process and removes variables ending in `_API_KEY` from the environment it passes to other apps. This leaves your shell unchanged. If an app needs its own key, launch it separately.

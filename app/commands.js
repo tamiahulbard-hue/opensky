@@ -146,6 +146,8 @@ function spoken(input) {
 }
 function cleanTranscript(input, language) {
   const line = input.trim();
+  if (chineseCommands(language) && /^(?:输入|輸入)[:：]/u.test(line))
+    return line;
   // A literal period can be the key in an otherwise complete shortcut.
   if (/[+\s]\.$/.test(line)) {
     const step = local(line, language);
@@ -165,18 +167,43 @@ const chineseCommands = (language = "auto") =>
   ["auto", "zh", "zh-Hans", "zh-Hant"].includes(language);
 const arrows = { 左: "left", 右: "right", 上: "up", 下: "down" };
 
+// Resolve a replacement only if both halves are complete, allowlisted
+// commands of the same kind. No recursive parsing of additional clauses.
+function chineseNavigation(line) {
+  if (/^(?:打开|打開|开启|開啟) *(?:Google +)?Chrome[。！.!]?$/i.test(line))
+    return { action: "open", text: "chrome" };
+  const slide = /^(?:向|往)([上下])滑(?:动|動)?[。！.!]?$/u.exec(line);
+  if (slide) return { action: "scroll", dy: slide[1] === "上" ? -600 : 600 };
+  if (/[\u3400-\u9fff]/u.test(line)) return quickCommand(line, "zh");
+}
+
+function correction(line) {
+  const match = /^([^，,]{1,48})[，,]\s*改成\s*([^，,]{1,48})$/u.exec(line);
+  if (!match) return;
+  const first = chineseNavigation(match[1].trim());
+  if (!first) return;
+  const replacement =
+    chineseNavigation(match[2]) ??
+    (first.action === "open" &&
+      (chineseNavigation("打开" + match[2]) ??
+        chineseNavigation("打開" + match[2])));
+  if (replacement?.action === first.action) return replacement;
+}
+
 function local(input, language, platform = process.platform) {
   const typed = /^type ([\s\S]+)$/i.exec(input.trimStart());
   if (typed && typed[1].trim()) return { action: "type", text: typed[1] };
   const label = /^label ([\s\S]+)$/i.exec(input.trim());
   if (label) return { action: "label", text: label[1], x: 500, y: 400 };
   if (chineseCommands(language)) {
-    if (
-      /^(?:打开|打開|开启|開啟) *(?:Google +)?Chrome[。！.!]?$/i.test(
-        input.trim(),
-      )
-    )
-      return { action: "open", text: "chrome" };
+    const literal = /^(?:输入|輸入)(?:[:：]([\s\S]+)|(停止)[。！.!]?)$/u.exec(
+      input.trimStart(),
+    );
+    if (literal && (literal[1] ?? literal[2]).trim())
+      return { action: "type", text: literal[1] ?? literal[2] };
+    const line = input.trim();
+    const command = chineseNavigation(line) ?? correction(line);
+    if (command) return command;
     const arrow = /^按下?向([左右上下])[键鍵][。！.!]?$/.exec(input.trim());
     if (arrow) return { action: "press", text: arrows[arrow[1]] };
   }
@@ -265,11 +292,18 @@ class LocalCommands {
         spoken(input),
       ) ||
         (chineseCommands(language) &&
-          /^(?:再滚动一点|再滾動一點|再捲動一點)[。！？.!?]?$/.test(
+          /^(?:再滚动一点|再滾動一點|再捲動一點|再滑一[点點])[。！？.!?]?$/.test(
             input.trim(),
           )))
     )
       return { action: "scroll", dy: previous.direction * 200 };
+    if (
+      previous &&
+      this.now() - previous.at < 15000 &&
+      chineseCommands(language) &&
+      /^(?:继续滚动|繼續滾動|繼續捲動)[。！？.!?]?$/u.test(input.trim())
+    )
+      return { action: "scroll", dy: previous.direction * 600 };
     return local(input, language);
   }
   completed(step) {

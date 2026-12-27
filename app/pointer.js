@@ -9,8 +9,14 @@ const { setTimeout: wait } = require("node:timers/promises");
 const wheelRest = 100;
 
 class Pointer {
-  constructor({ driver, cursor, toScreen = (p) => p, delay = wait }) {
-    Object.assign(this, { driver, cursor, toScreen, delay });
+  constructor({
+    driver,
+    cursor,
+    toScreen = (p) => p,
+    delay = wait,
+    yieldToDrag = false,
+  }) {
+    Object.assign(this, { driver, cursor, toScreen, delay, yieldToDrag });
   }
   // Never click in the middle of somebody's drag.
   async free(check) {
@@ -60,12 +66,15 @@ class Pointer {
         (now.x === home.x && now.y === home.y)
       )
         hand.x = hand.y = 0;
-      await this.driver.move(
-        this.toScreen({
-          x: Math.round(home.x + hand.x),
-          y: Math.round(home.y + hand.y),
-        }),
-      );
+      // Moving back with a physical button down would drag the person's
+      // selection. Release the pin even when the click itself was cancelled.
+      if (!this.yieldToDrag || !this.driver.pressing?.())
+        await this.driver.move(
+          this.toScreen({
+            x: Math.round(home.x + hand.x),
+            y: Math.round(home.y + hand.y),
+          }),
+        );
     }
   }
 }

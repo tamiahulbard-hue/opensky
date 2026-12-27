@@ -532,19 +532,22 @@ class Guard {
       signal.aborted
     )
       return false;
+    this.markControl(item, target.label);
+    return true;
+  }
+  markControl(item, label) {
     // The Windows hit test uses the center pixel, before rounding to the
     // public grid. A label needs only this location, never the control.
     const { x, y, width, height } = item.target.control;
     this.showLabel(
       {
         action: "label",
-        text: target.label,
+        text: label,
         x: item.x,
         y: item.y,
       },
       { x: Math.floor(x + width / 2), y: Math.floor(y + height / 2) },
     );
-    return true;
   }
   // Start a read only for a command, never for idle live video. Without
   // permission to share labels, model inference starts without waiting for it.

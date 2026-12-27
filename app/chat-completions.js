@@ -138,7 +138,9 @@ class ChatCompletions {
           const result = await this.act(validate([step]), true);
           if (turn.signal.aborted) return;
           this.shortcuts.completed(step);
-          this.done(result || "Done · " + text);
+          this.done(
+            result || (step.action === "type" ? "Done" : "Done · " + text),
+          );
           return;
         }
         if (this.point && (await this.point(text))) {

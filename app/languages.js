@@ -89,7 +89,7 @@ function normalize(text) {
 }
 // Match only the whole command. Keep every character inside the words.
 function spokenStop(text) {
-  return /^(?:stop(?: listening)?|停止(?:聆[听聽])?|(?:듣기 )?중지)$/u.test(
+  return /^(?:stop(?: listening)?|停止(?:聆听|聆聽|听写|聽寫|操作|执行|執行|监听|監聽)?|(?:듣기 )?중지)$/u.test(
     sentence(text.normalize("NFC").toLowerCase()),
   );
 }

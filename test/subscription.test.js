@@ -486,18 +486,18 @@ class Fast extends Mock {
     return result;
   }
 }
-function withWhisper(recognize, Transport = VisionOnly) {
+function withWhisper(recognize, Transport = VisionOnly, language = "en") {
   const signals = [];
   const { bot, events } = client(Transport, {
     localVoice: true,
-    language: "en",
+    language,
     request: async (url, params) => {
       assert.equal(params.redirect, "error");
       if (url === endpoint("whisper") + "/health")
         return Response.json({ status: "ok" });
       assert.equal(url, endpoint("whisper") + "/inference");
       signals.push(params.signal);
-      assert.equal(params.body.get("language"), "en");
+      assert.equal(params.body.get("language"), language);
       return Response.json({ text: await recognize(signals.length) });
     },
   });
@@ -586,6 +586,20 @@ test("a vision-only ChatGPT connection can navigate by voice without a screensho
   assert(!events.includes("frame"));
   assert(!bot.server.messages.some((m) => m.method === "turn/start"));
 });
+test("Chinese literal typing from local Whisper never reaches ChatGPT or the completion label", async () => {
+  const { bot, events, push } = withWhisper(() => "输入停止", VisionOnly, "zh");
+  await bot.voiceReady();
+  push(10, true);
+  push(59);
+  await tick();
+  assert.deepEqual(events, []);
+  push(1);
+  await tick();
+  assert.deepEqual(events, [[{ action: "type", text: "停止" }], "Done"]);
+  assert(!bot.server.messages.some((m) => m.method === "turn/start"));
+  bot.close();
+});
+
 test("an exact screenshot request from Whisper stays on the computer", async () => {
   const { bot, events, push } = withWhisper(() => "Take a screenshot.");
   await bot.voiceReady();

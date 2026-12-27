@@ -403,13 +403,15 @@ class Subscription {
         if (!this.closed && g === this.generation) this.done(result);
         return;
       }
-      // Only an exact built-in screenshot command matches here. Keep both the
-      // transcript and the image local, with the usual clipboard review.
-      if (navigation(step) || step?.action === "copy_region") {
+      // Local Chinese dictation is explicit. Preserve the normal desktop
+      // review and keep its payload out of the model and completion label.
+      const literal =
+        step?.action === "type" && /^(?:输入|輸入)/u.test(text.trimStart());
+      if (navigation(step) || step?.action === "copy_region" || literal) {
         const result = await this.act(validate([step]), true);
         if (this.closed || g !== this.generation) return;
         this.shortcuts.completed(step);
-        return this.done(result || "Done · " + text);
+        return this.done(result || (literal ? "Done" : "Done · " + text));
       }
       if (this.point && (await this.point(text))) {
         if (!this.closed && g === this.generation) this.done("Marked");

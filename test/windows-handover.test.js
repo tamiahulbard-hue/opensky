@@ -34,6 +34,64 @@ test("Windows distinguishes listening from a Live request on the same screen str
   ]);
 });
 
+test("Windows bounds idle frame requests and discards a slow sample after a fresh request", async (t) => {
+  const desk = desktop(t);
+  const client = desk.api.liveVideo();
+  const replies = [];
+  desk.onMedia = (_, reply) => replies.push(reply);
+  const first = client.frame(true, false);
+  await new Promise(setImmediate);
+  const idle = Array.from({ length: 12 }, () => client.frame(true, false));
+  await new Promise(setImmediate);
+  assert.equal(desk.api.queued(), 1);
+  const fresh = client.frame(true, true);
+  await new Promise(setImmediate);
+  assert.equal(replies.length, 2);
+  replies[1]("new");
+  assert.equal(await fresh, "new");
+  replies[0]("old");
+  for (const value of await Promise.all([first, ...idle]))
+    assert.equal(value, "");
+  assert.equal(desk.api.queued(), 0);
+});
+
+test("Stop immediately releases outstanding Windows capture callbacks", async (t) => {
+  const desk = desktop(t);
+  const client = desk.api.liveVideo();
+  let answer;
+  desk.onMedia = (_, send) => {
+    answer = send;
+  };
+  const pending = client.frame(true, false);
+  await new Promise(setImmediate);
+  assert.equal(desk.api.queued(), 1);
+  desk.api.stop();
+  assert.equal(desk.api.queued(), 0);
+  answer("late");
+  assert.equal(await pending, "");
+});
+
+test("Stop permanently discards a stale Carry on for a completed local input", async (t) => {
+  const desk = working(t);
+  await desk.api.command("type 甲");
+  desk.api.stop();
+  await desk.api.carry();
+  assert.deepEqual(desk.sent, [["editor", "甲"]]);
+});
+
+test("a closed Windows live client cannot ask for another picture", async (t) => {
+  const desk = desktop(t);
+  const client = desk.api.liveVideo();
+  let frames = 0;
+  desk.picture = () => {
+    frames++;
+    return "stale";
+  };
+  desk.api.stop();
+  assert.equal(await client.frame(true, false), "");
+  assert.equal(frames, 0);
+});
+
 test("a paused local lookup cannot start a new AI request", async (t) => {
   const text = "point to Save";
   for (const pause of [false, true]) {
@@ -334,6 +392,36 @@ test("the last letter may still be lifting when Enter is pressed", async (t) => 
 const type = { action: "type", text: "hi" };
 const press = { action: "press", text: "enter" };
 const click = { action: "click", x: 500, y: 500 };
+
+test("Windows lock and sleep cancel voice independently and never restart it on wake", async (t) => {
+  const desk = working(t);
+  const client = desk.api.localVoice();
+  client.voiceReady = async () => {};
+  await desk.api.listen();
+  assert(desk.api.voice);
+  desk.powerMonitor.emit("lock-screen");
+  assert.equal(desk.api.voice, false);
+  assert(client.closed);
+  desk.powerMonitor.emit("suspend");
+  desk.powerMonitor.emit("resume");
+  await desk.api.command("type stale");
+  await desk.api.listen();
+  assert.equal(desk.api.voice, false);
+  desk.powerMonitor.emit("unlock-screen");
+  await desk.api.carry();
+  assert.deepEqual(desk.sent, []);
+  assert.equal(desk.api.voice, false);
+  await desk.api.command("type 新");
+  assert.deepEqual(desk.sent, [["editor", "新"]]);
+});
+
+test("suspension cancels the old batch even when resume arrives during its wait", async (t) => {
+  const desk = working(t);
+  desk.later(100, () => desk.powerMonitor.emit("suspend"));
+  desk.later(200, () => desk.powerMonitor.emit("resume"));
+  await assert.rejects(desk.api.act([{ action: "wait" }, type], true));
+  assert.deepEqual(desk.sent, []);
+});
 
 test("Windows keeps the keyboard reader warm between requests and releases it on Stop", async (t) => {
   const desk = working(t);
@@ -1022,6 +1110,29 @@ test("a scaled display left of the primary keeps marks local and clicks on the s
     ]);
     assert.deepEqual(desk.sent, [{ x: -1, y: 1439 }]);
     assert.deepEqual(desk.at, { x: 300, y: 240 });
+  }
+});
+
+test("Windows yields a borrowed pointer to a new drag without pulling it home", async (t) => {
+  for (const phase of ["before", "after"]) {
+    const desk = scaled(t);
+    let released = false;
+    desk.driver.pin = () => {
+      if (phase === "before") desk.down.add(1);
+    };
+    desk.driver.unpin = () => {
+      released = true;
+    };
+    desk.driver.click = (place) => {
+      desk.sent.push(place);
+      desk.down.add(1);
+    };
+    const run = desk.api.act([click], true);
+    if (phase === "before") await assert.rejects(run, /took control/);
+    else await run;
+    assert(released);
+    assert.equal(desk.sent.length, phase === "before" ? 0 : 1);
+    assert.deepEqual(desk.at, { x: 1280, y: 720 });
   }
 });
 

@@ -2,9 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { translate } = require("./i18n");
 const repository = "saadkamal/opensky";
-const github = "https://github.com/" + repository + "/releases";
-const catalog =
-  "https://api.github.com/repos/" + repository + "/releases?per_page=30";
+const fork = require("./windows-fork");
 const day = 24 * 60 * 60 * 1000;
 const versionPattern = /^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/;
 function newer(a, b) {
@@ -17,7 +15,7 @@ function newer(a, b) {
 
 // The newest release can target just one OS. Never offer a prerelease,
 // downgrade, differently named asset, or a URL supplied by the renderer.
-function findUpdate(releases, current, platform, arch) {
+function findUpdate(releases, current, platform, arch, windowsFork = false) {
   if (!Array.isArray(releases) || !versionPattern.test(current))
     throw Error("Unexpected release data.");
   let best;
@@ -52,7 +50,8 @@ function findUpdate(releases, current, platform, arch) {
       ],
     }[platform];
     if (!target) continue;
-    const prefix = "Opensky-" + version + "-";
+    const prefix =
+      (windowsFork ? fork.product : "Opensky") + "-" + version + "-";
     const file = prefix + target[0];
     const manual =
       platform === "linux"
@@ -64,7 +63,7 @@ function findUpdate(releases, current, platform, arch) {
     best = {
       version,
       file,
-      automatic: assets.has(file) && assets.has(target[1]),
+      automatic: !windowsFork && assets.has(file) && assets.has(target[1]),
     };
   }
   return best;
@@ -119,6 +118,7 @@ class Updates {
     beforeRestart,
     request = fetch,
     platform = process.platform,
+    windowsFork = false,
     arch = process.arch,
     progress = () => {},
     offered = () => {},
@@ -143,6 +143,11 @@ class Updates {
       installs,
     });
     this.offer = null;
+    this.windowsFork = windowsFork;
+    const repo = windowsFork ? fork.repository : repository;
+    this.github = "https://github.com/" + repo + "/releases";
+    this.catalog =
+      "https://api.github.com/repos/" + repo + "/releases?per_page=30";
     this.current = app.getVersion();
   }
   // Only a saved “on” starts the daily check. Until Opensky has said that it
@@ -175,11 +180,11 @@ class Updates {
   }
   page(update = this.offer) {
     return this.shell.openExternal(
-      github + (update ? "/tag/v" + update.version : ""),
+      this.github + (update ? "/tag/v" + update.version : ""),
     );
   }
   async latest() {
-    const response = await this.request(catalog, {
+    const response = await this.request(this.catalog, {
       headers: {
         Accept: "application/vnd.github+json",
         "User-Agent": "Opensky-update-check",
@@ -193,6 +198,7 @@ class Updates {
       this.current,
       this.platform,
       this.arch,
+      this.windowsFork,
     );
   }
   async confirm(title, text, action) {
@@ -204,7 +210,12 @@ class Updates {
     return !!action && accepted === true;
   }
   canInstall(update) {
-    return this.app.isPackaged && update.automatic && this.installs();
+    return (
+      !this.windowsFork &&
+      this.app.isPackaged &&
+      update.automatic &&
+      this.installs()
+    );
   }
   // A daily check is quiet: it downloads the update and leaves an offer.
   // Someone who asks while that runs joins it instead of starting another.
@@ -321,6 +332,7 @@ class Updates {
     else this.progress(text, percent);
   }
   async download(update) {
+    if (this.windowsFork) throw Error("Only manual updates are supported.");
     if (!this.updater) {
       const engine = (this.updater = this.engine());
       engine.autoDownload = false;
@@ -347,7 +359,7 @@ class Updates {
     const engine = this.updater;
     engine.setFeedURL({
       provider: "generic",
-      url: github + "/download/v" + update.version + "/",
+      url: this.github + "/download/v" + update.version + "/",
       useMultipleRangeRequest: false,
     });
     const check = await engine.checkForUpdates();

@@ -145,6 +145,19 @@ const {
 const { Numbers, numberCommand } = require("./controls/numbers");
 const { platformAccess } = require("./controls/platform");
 const { clickPatch, pointTarget } = require("./controls/map");
+const { PointHistory, pointRequest } = require("./controls/point-history");
+const pointHistory = new PointHistory();
+async function localPoint(query) {
+  const found = await pointHistory.point(
+    query,
+    guard,
+    () => shared().id,
+    clearOverlay,
+  );
+  return found
+    ? tr("Marked")
+    : tr("Which control do you mean? Say its full name.");
+}
 const { closeLabelWorker } = require("./pointing");
 const { isWorkflow, managesWorkflows, workflow } = require("./workflows");
 const { learningCommand, WorkflowLesson } = require("./workflow-learning");
@@ -235,6 +248,22 @@ const compositor = Boolean(driver.hypr || driver.gnome);
 const providerEnv = takeProviderEnvironment(process.env);
 const mac = process.platform === "darwin";
 const windows = process.platform === "win32";
+if (windows && app.setAppUserModelId) require("./windows-fork").isolate(app);
+const unavailable = new Set();
+function watchWindowsSession() {
+  // A resume can precede unlock, or vice versa. Neither restarts any work.
+  for (const [away, back] of [
+    ["suspend", "resume"],
+    ["lock-screen", "unlock-screen"],
+  ]) {
+    powerMonitor.on(away, () => {
+      unavailable.add(away);
+      request = null;
+      stop();
+    });
+    powerMonitor.on(back, () => unavailable.delete(away));
+  }
+}
 let bar,
   overlay,
   presence,
@@ -719,6 +748,7 @@ const login = new Login({ app });
 const updates = new Updates({
   tr,
   app,
+  windowsFork: windows,
   shell,
   busy: () => busy || voice,
   beforeRestart: () => stop(),
@@ -997,6 +1027,7 @@ handle("setup", async (action, value) => {
   if (action === "helper" && ["ctl", "scr"].includes(value))
     return setup.showHelper(value);
   if (action === "listen") {
+    if (unavailable.size) return;
     if (!whisperLanguage(config.language)) throw Error("Typing only.");
     return setup.startTrial(
       (signal) => ready("whisper", fetch, signal),
@@ -1706,6 +1737,7 @@ function watchEscape() {
     });
 }
 function clearOverlay() {
+  pointHistory.unwatch();
   clearTimeout(clearMarks);
   clearTimeout(pointerTimer);
   if (overlay && !overlay.isDestroyed()) {
@@ -1831,6 +1863,7 @@ let left = { pictures };
 function workOn(display) {
   const from = shared();
   if (!workScreen.follow(display.id)) return false;
+  pointHistory.clear();
   displayVersion++;
   left = { pictures, display: from };
   pictures = [];
@@ -1879,10 +1912,14 @@ function cancel({ keepWarm = true } = {}) {
   voiceHandoff = undefined;
   epoch++;
   placed = undefined;
+  if (windows)
+    for (const finish of requests.values()) finish(null, "Cancelled");
   ui("cancel");
   if (!numbers.active) clearOverlay();
 }
 function stop(message = "") {
+  if (!message) request = null;
+  pointHistory.clear();
   const blocked = message && guard.blocked && guard.reason;
   windowOnly.clear();
   candidate = undefined;
@@ -1983,6 +2020,7 @@ const cursor = () =>
 const ownPointer = !linux;
 const pointer = new Pointer({
   driver,
+  yieldToDrag: windows,
   cursor: () =>
     windows ? driver.cursorPixels() : screen.getCursorScreenPoint(),
 });
@@ -2205,6 +2243,7 @@ function coverScreen() {
   if (windows && multiple()) overlay.setBounds(bounds);
 }
 function mark(s, center) {
+  pointHistory.unwatch();
   if (!overlay || overlay.isDestroyed()) return;
   coverScreen();
   marks.show();
@@ -2502,6 +2541,7 @@ async function soundsClear(signal) {
   }
 }
 async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
+  if (unavailable.size) throw Error("Cancelled");
   checkCapture?.();
   if (windowOnly.active) scopedBatch(steps);
   if (typedDuringVoice()) guard.concurrent = true;
@@ -3190,7 +3230,11 @@ function connect() {
         beforeNextStep = showStop();
     }, 600);
   }
-  return (live = new Client(key, {
+  // Idle Live samples may be dropped. A request always gets its own read
+  // and invalidates an older idle sample, even with the same pixels.
+  let idleRead = false,
+    frameVersion = 0;
+  const client = new Client(key, {
     prepare,
     tr: trace,
     provider: mode,
@@ -3245,6 +3289,9 @@ function connect() {
       }
       rememberRequest(text);
       acted = false;
+      const query = windows && pointRequest(text, config.language);
+      if (query) return inPlace(() => localPoint(query));
+      pointHistory.clear();
       if (!isWorkflow(text)) return undefined;
       return inPlace(() => runWorkflow(text, true));
     },
@@ -3272,7 +3319,13 @@ function connect() {
       return shot;
     },
     point: (text) => inPlace(() => guard.point(text, config.language)),
-    partial: (text) => ui("partial", text),
+    partial: (text) =>
+      ui(
+        "partial",
+        text && shortcuts.peek(text, config.language)?.action === "type"
+          ? ""
+          : text,
+      ),
     numbers: (text) => {
       const command = numberCommand(text, numbers.active, config.language);
       if (command !== undefined) return navigate(command);
@@ -3339,53 +3392,72 @@ function connect() {
     },
     displayVersion: () => displayVersion,
     frame: async (background = false, working = false) => {
+      if (unavailable.size || live !== client) return "";
+      const idle = windows && background === true && !working;
+      if (idle && idleRead) return "";
+      if (idle) idleRead = true;
+      const sample = ++frameVersion;
       const token = epoch;
-      // A live conversation follows the person too, but only between requests.
-      if (background !== true) await followScreen();
-      else if (!working && idleDisplay()) await followScreen({ idle: true });
-      if (token !== epoch || reviewing()) return "";
-      const version = displayVersion;
-      // Keep the sharing indicator and Stop button visible between commands.
-      if (background !== true) {
-        const hiding = hideThinkingBar();
-        if (hiding) await hiding;
+      try {
+        // A live conversation follows the person too, but only between requests.
+        if (background !== true) await followScreen();
+        else if (!working && idleDisplay()) await followScreen({ idle: true });
         if (token !== epoch || reviewing()) return "";
-        prepare();
+        const version = displayVersion;
+        // Keep the sharing indicator and Stop button visible between commands.
+        if (background !== true) {
+          const hiding = hideThinkingBar();
+          if (hiding) await hiding;
+          if (token !== epoch || reviewing()) return "";
+          prepare();
+        }
+        await settled;
+        if (background !== true) {
+          await voiceHandoff;
+          await rested();
+        }
+        if (token !== epoch || reviewing()) return "";
+        const count = reviewCount();
+        countInput();
+        // Only a continuous Live session has idle samples before a request.
+        let phase;
+        if (
+          windows &&
+          background === true &&
+          liveModels[mode] &&
+          !windowOnly.active
+        )
+          phase = working ? "request" : "listening";
+        // A picture from a moment ago comes with the counts from back then.
+        const { frame, hands } = (!windowOnly.active &&
+          background !== true &&
+          guard.takeFrame()) || {
+          hands: guard.hands(),
+          frame: await media("frame", phase),
+        };
+        if (
+          live !== client ||
+          version !== displayVersion ||
+          (idle && sample !== frameVersion)
+        )
+          return "";
+        if (token === epoch && (background !== true || working))
+          guard.saw(frame, hands);
+        if (token !== epoch || count !== reviewCount() || reviewing())
+          return "";
+        if (background !== true) offerStop(token);
+        pictures = [frame, ...pictures].slice(0, 2);
+        return frame;
+      } catch (error) {
+        if (token !== epoch) return "";
+        throw error;
+      } finally {
+        if (idle) idleRead = false;
       }
-      await settled;
-      if (background !== true) {
-        await voiceHandoff;
-        await rested();
-      }
-      if (token !== epoch || reviewing()) return "";
-      const count = reviewCount();
-      countInput();
-      // Only a continuous Live session has idle samples before a request.
-      let phase;
-      if (
-        windows &&
-        background === true &&
-        liveModels[mode] &&
-        !windowOnly.active
-      )
-        phase = working ? "request" : "listening";
-      // A picture from a moment ago comes with the counts from back then.
-      const { frame, hands } = (!windowOnly.active &&
-        background !== true &&
-        guard.takeFrame()) || {
-        hands: guard.hands(),
-        frame: await media("frame", phase),
-      };
-      if (version !== displayVersion) return "";
-      if (token === epoch && (background !== true || working))
-        guard.saw(frame, hands);
-      if (token !== epoch || count !== reviewCount() || reviewing()) return "";
-      if (background !== true) offerStop(token);
-      pictures = [frame, ...pictures].slice(0, 2);
-      return frame;
     },
     arm,
-  }));
+  });
+  return (live = client);
 }
 ipcMain.handle("settings", (event) => {
   if (ours(event)) return settings();
@@ -3436,6 +3508,7 @@ ipcMain.on("audio", (_, bytes) => {
   else live?.audio(bytes);
 });
 ipcMain.handle("voice", async (event, automatic = false, trialId) => {
+  if (unavailable.size) return;
   if (event.sender !== bar?.webContents) return;
   // A delayed trial request must never open a regular voice session.
   if (trialId !== undefined && (!setup?.trial || trialId !== setup.trialId))
@@ -3461,6 +3534,7 @@ ipcMain.handle("voice", async (event, automatic = false, trialId) => {
   }
 });
 async function startListening(requested, automatic) {
+  if (unavailable.size) return;
   if (windowOnly.active) {
     if (!automatic)
       end("note", tr("Type your request while One window only is on."));
@@ -3867,6 +3941,7 @@ async function computerCommand(task) {
   }
 }
 ipcMain.on("command", (event, input, editor) => {
+  if (unavailable.size) return;
   if (!fromBar(event) || typeof input !== "string") return;
   if (!input.trim()) return;
   if (waylandOnly) return waylandCommand(event, input);
@@ -3889,6 +3964,7 @@ ipcMain.on("command", (event, input, editor) => {
 let confirmUpdate;
 let updateSequence = 0;
 ipcMain.on("next", (event, act, updateRequest) => {
+  if (unavailable.size) return;
   if (event.sender !== bar?.webContents || typeof act !== "string") return;
   if (act === "update" || act === "dismiss") {
     if (updateRequest !== updateSequence) return;
@@ -3958,6 +4034,7 @@ ipcMain.on("next", (event, act, updateRequest) => {
   );
 });
 async function run(input, command) {
+  if (unavailable.size) return;
   if (desktopCommand(input))
     return end("note", tr("Type computer commands in the bar."));
   if (windowOnly.active && !windowOnly.pin) {
@@ -3972,7 +4049,9 @@ async function run(input, command) {
     command === undefined
       ? shortcuts.match(input, config.language)
       : { action: "numbers", command };
-  const target = !step && pointTarget(input, config.language);
+  const query = windows && !step && pointRequest(input, config.language);
+  if (!query) pointHistory.clear();
+  const target = query || (!step && pointTarget(input, config.language));
   const saved = isWorkflow(input);
   // File operations stay local on GNOME. Replay still requests sharing.
   const localWorkflow = driver.gnome && saved && managesWorkflows(input);
@@ -4054,6 +4133,12 @@ async function run(input, command) {
       if (target) {
         arm();
         status(tr("Looking at your screen"));
+      }
+      if (query) {
+        const message = await localPoint(query);
+        if (token === epoch)
+          finish(message, message === tr("Marked") ? "done" : "reply");
+        return;
       }
       if (await guard.point(input, config.language)) {
         if (token === epoch) finish(tr("Marked"));
@@ -4171,7 +4256,11 @@ else
     // Voice works with every model here. Keep the choice of anyone who made one.
     if (whisper) config = { localVoice: true, ...config };
     session.defaultSession.setDisplayMediaRequestHandler((req, callback) => {
-      if (waylandOnly || req.frame !== bar.webContents.mainFrame)
+      if (
+        unavailable.size ||
+        waylandOnly ||
+        req.frame !== bar.webContents.mainFrame
+      )
         return callback(null);
       sharing.answer(callback);
     });
@@ -4190,6 +4279,7 @@ else
     if (windows) trueFocus(bar, () => driver.active());
     toBar = mail(bar.webContents);
     visibility = new Visibility(bar, driver, driver.leaving && barLeaves);
+    if (windows) watchWindowsSession();
     if (waylandOnly)
       bar.on("blur", () => {
         previous = undefined;

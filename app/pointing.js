@@ -207,6 +207,9 @@ class LabelPool {
     const { width, height, data } = image;
     if (!width || !height || width * height > MAX_PIXELS)
       return Promise.resolve(null);
+    // Keep the active bitmap and only the two newest waiting requests.
+    // An evicted read must never inherit a result from another frame.
+    if (this.queue.length >= 2) this.cancel(this.queue[0].id);
     return new Promise((resolve) => {
       const id = ++this.nextId;
       const request = { id, resolve, width, height, data, signal };

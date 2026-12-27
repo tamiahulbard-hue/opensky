@@ -298,7 +298,9 @@ class Speech {
   push(bytes) {
     const data = Buffer.from(bytes);
     if (data.length !== this.rate / 25) return;
-    const loud = this.room.loud(data, !this.active && !!this.recognize);
+    // Repeated keyboard peaks must not restart the silence timer forever.
+    // Limit their contribution to detection only, never to the PCM itself.
+    const loud = this.room.loud(data, !!this.recognize);
     this.parts.push(data);
     if (!this.active) {
       if (this.parts.length > 14) this.parts.shift();

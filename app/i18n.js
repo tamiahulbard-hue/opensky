@@ -461,6 +461,8 @@ const korean = {
   "Try again": "다시 시도",
   "Looking at your screen": "화면을 보는 중",
   "Couldn’t find that on your screen.": "화면에서 찾을 수 없습니다.",
+  "Which control do you mean? Say its full name.":
+    "어떤 항목인가요? 전체 이름을 말해 주세요.",
   "Ask Opensky": "Opensky에게 요청",
   "Stop listening": "듣기 중지",
   "Settings…": "설정…",
@@ -1337,6 +1339,8 @@ const simplifiedChinese = {
   "Try again": "重试",
   "Looking at your screen": "正在查看你的屏幕",
   "Couldn’t find that on your screen.": "在屏幕上找不到它。",
+  "Which control do you mean? Say its full name.":
+    "你指的是哪个控件？请说出完整名称。",
   "Ask Opensky": "询问 Opensky",
   "Stop listening": "停止聆听",
   "Settings…": "设置…",
@@ -2256,6 +2260,8 @@ const traditionalChinese = {
   "Try again": "重試",
   "Looking at your screen": "正在查看你的螢幕",
   "Couldn’t find that on your screen.": "在螢幕上找不到它。",
+  "Which control do you mean? Say its full name.":
+    "你指的是哪個控制項？請說出完整名稱。",
   "Ask Opensky": "詢問 Opensky",
   "Stop listening": "停止聆聽",
   "Settings…": "設定…",

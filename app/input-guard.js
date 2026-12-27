@@ -94,12 +94,15 @@ function windowsKeyboard(read) {
 }
 
 function* windowsKeys(held) {
-  for (let vk = 8; vk < 223; vk++) {
+  for (let vk = 8; vk <= 0xdf; vk++) {
     // VK_GAMEPAD_A through VK_GAMEPAD_RIGHT_THUMBSTICK_LEFT are controller
     // states. A separately mapped keyboard key still counts as typing.
     if (vk >= 0xc3 && vk <= 0xda) continue;
     if (held(vk) < 0) yield vk;
   }
+  // VK_OEM_102 is a physical key on ISO keyboards. Skip the intervening
+  // reserved and vendor-specific codes after VK_OEM_8.
+  if (held(0xe2) < 0) yield 0xe2;
 }
 function windowsTyping(held) {
   return !windowsKeys(held).next().done;

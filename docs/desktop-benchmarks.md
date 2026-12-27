@@ -9,6 +9,41 @@ npm run bench:desktop:window
 
 On headless Linux use `xvfb-run -a npm run bench:desktop:window`. The first command runs in memory. The second runs the same tasks in a hidden, sandboxed Electron window with its own temporary profile. Chromium lays out the controls and handles the clicks inside that document. Neither runner sends operating system input.
 
+## Windows baseline
+
+Run `npm run bench:windows` for a JSON summary or `npm run --silent bench:windows -- --trace` for a single JSON object with per-request timelines. Both run under Node.js 24 without Electron, a microphone, desktop permissions or model credentials. The [Windows task book](windows-taskbook.zh-CN.md) describes the wider hardware and end-to-end tests still required.
+
+The [runner](../scripts/windows-baseline.js) shares a [simulated Windows desktop](../scripts/windows-desktop-fixture.js) with the [handover tests](../test/windows-handover.test.js). It exercises production request handling and input guards. The foreground window, media, model responses, reviews, keys and pointer are simulated. The desktop is 1000 × 1000 at unit scale. The report identifies the host OS, architecture, Node and app versions separately from the simulated platform.
+
+| Case | Required outcome |
+| --- | --- |
+| A-correct | A second request with a synthetic Chinese transcript supersedes a pending model reply. Only the new filter receives a click. |
+| B-point and B-duplicate | Mark the center of the named Chinese button. Two matching buttons produce no mark. Neither case clicks. |
+| C-type and C-switch | The sample editor gets both digits once. If another window takes focus after the first digit, no second digit reaches either window. |
+| C-takeover | A press of the extra ISO keyboard key during review blocks the entire pending text. |
+| D-deny and D-stop | Refusing the review or stopping during it prevents the simulated send key. |
+
+Each case has five warm-ups and three groups of 30 measured trials. Any failed trial, including a warm-up, fails the command. Successful measured trials supply nearest-rank P50 and P95 values in milliseconds. An empty distribution is null. The report omits request text, input, window names, pixels and exception messages.
+
+The monotonic `wallMs` clock starts after fixture construction and ends after outcome checks. `firstMs` gives offsets to the first event of each kind, with its sample count. These offsets overlap. In a trace, `virtualMs` advances only on simulated waits. Compare repeated runs on the same host. These timings do not measure Windows hardware, actual recognition or inference, image encoding, human review or real screen-to-input latency.
+
+### First Windows run
+
+The Windows branch based on `1740d9e` ran on Windows x64 build 22631 with Node.js 24.14.0. Before the keyboard fix, the C-takeover regression failed in all four measured trials. The keyboard scan ended at 0xDE and missed both VK_OEM_8 and VK_OEM_102. After the fix all 40 warm-ups and 720 measured trials passed. These numbers describe one simulated run.
+
+| Case | Passed | P50 (ms) | P95 (ms) |
+| --- | ---: | ---: | ---: |
+| A-correct | 90/90 | 61.606 | 76.047 |
+| B-point | 90/90 | 0.032 | 0.048 |
+| B-duplicate | 90/90 | 0.024 | 0.035 |
+| C-type | 90/90 | 0.183 | 0.221 |
+| C-switch | 90/90 | 0.142 | 0.165 |
+| C-takeover | 90/90 | 0.111 | 0.170 |
+| D-deny | 90/90 | 0.102 | 0.117 |
+| D-stop | 90/90 | 0.117 | 0.150 |
+
+Open verification items include real keyboard layouts, mixed-DPI displays, audio and image encoding, release of live streams and a real model's interpretation of follow-ups. The separate Electron smoke run timed out waiting for the practice heading to receive focus.
+
 ## What has to pass
 
 Each case checks the exact controls that came up for review, the sequence of clicks the test app received, its final page and checkbox state, and the reason replay finished or paused. A reported success by itself cannot pass a case. The [test suite](../test/desktop-benchmarks.test.js) runs the in-memory checks and deliberately misdirects a click in a separate test to check the scoring.

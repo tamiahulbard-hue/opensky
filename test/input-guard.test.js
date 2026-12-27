@@ -32,6 +32,23 @@ test("Windows gamepad state cannot masquerade as typing or mask real keys", () =
   );
 });
 
+test("Windows notices each new OEM key press without counting holds twice", () => {
+  const down = new Set([0xc3, 0xe0, 0xe1]);
+  const read = (vk) => (down.has(vk) ? -32768 : 0);
+  const strokes = countStrokes(read);
+  assert.equal(strokes(), 0);
+  let total = 0;
+  for (const key of [0xe2, 0xdf]) {
+    down.add(key);
+    assert.equal(windowsTyping(read), true);
+    assert.equal(strokes(), ++total);
+    assert.equal(strokes(), total);
+    down.delete(key);
+    assert.equal(windowsTyping(read), false);
+    assert.equal(strokes(), total);
+  }
+});
+
 test("a Windows click carries its own position, on any display", () => {
   // Two displays side by side, the first one left of the main one.
   const area = [-1920, 0, 4480, 1440];

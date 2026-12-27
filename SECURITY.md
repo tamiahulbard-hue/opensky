@@ -237,7 +237,7 @@ The updater checks the file against the SHA-512 digest in the release metadata. 
 
 ## Where keys and settings live
 
-The Windows fork uses a separate `%APPDATA%\OpenskyWindows` profile for settings and Chromium session data. It does not import upstream credentials. An explicitly isolated test profile remains separate. Closing a session, locking Windows or suspending the computer invalidates pending actions and screen requests.
+The Windows fork uses a separate `%APPDATA%\OpenskyWindows` profile for settings and Chromium session data. The default per-user installation folder is `opensky-windows` and the installer cache is `opensky-windows-updater`. It does not import upstream credentials. An explicitly isolated test profile remains separate. Closing a session, locking Windows or suspending the computer invalidates pending actions and screen requests.
 
 Chinese pointing follow-ups keep at most two local control references in process memory for 15 seconds. Each includes the display, window, control ID, role, label and lookup time. During the seven-second mark, the Windows accessibility helper can check that same target again every 650 ms. It does not take a screenshot or send data to a model for this check. Stop clears the references. The optional synthetic soak test writes only timings, counts and process resource statistics when its output is redirected.
 

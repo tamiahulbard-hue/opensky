@@ -1,5 +1,7 @@
 # Opensky Windows 实时桌面助手开发任务书
 
+查看[逐项验收记录、内部包校验值和未完成项](windows-acceptance.zh-CN.md)。
+
 **评审稿 1.0**　基线为 [Opensky v0.9.14](../package.json)，提交 1740d9e。适用于独立 Windows 分支。下列里程碑、资源比例及性能目标供立项评审，尚未排定发布日期或指定人员。
 
 ## 01　产品目标与交付边界

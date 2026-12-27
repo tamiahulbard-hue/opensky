@@ -1225,7 +1225,9 @@ flowchart LR
 
 ## Testing and releasing
 
-The Windows fork has a [separate build profile](scripts/windows-build.js) and [acceptance report](docs/windows-acceptance.zh-CN.md). Use `npm run pack:windows` for a local x64 build with publishing disabled. Keep the upstream distribution commands separate.
+The Windows fork has a [separate build profile](scripts/windows-build.js) and [acceptance report](docs/windows-acceptance.zh-CN.md). Use `npm run pack:windows` for a local x64 build with publishing disabled. The per-user installer uses the package name `opensky-windows` to keep the installation and updater cache separate from upstream. Keep the upstream distribution commands separate.
+
+Run `npm run verify:windows` on the trusted local output before signing. It compares the two extracted application payloads with the unpacked build, checks the local update metadata and prints SHA-256 digests. It does not launch the installer or validate the installation lifecycle.
 
 | Check | What it does | When |
 | --- | --- | --- |

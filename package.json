@@ -24,6 +24,7 @@
     "bench:ocr": "node scripts/windows-ocr.js",
     "cases:windows": "node scripts/windows-cases.js",
     "pack:windows": "npm run servers && electron-builder --win --x64 --config scripts/windows-build.js --publish never",
+    "verify:windows": "node scripts/windows-artifacts.js",
     "bench:desktop:window": "node scripts/run-window.js desktop-bench-window",
     "bench:scroll": "node scripts/run-window.js check-scroll-pictures",
     "smoke:browser": "node scripts/run-window.js browser-smoke",

@@ -31,15 +31,11 @@ module.exports = async ({
 // Recheck what was downloaded using the same checks as the build hook.
 if (require.main === module) {
   const [root, tag] = process.argv.slice(2);
-  verifyReleaseIdentity(
-    join(root, "app.asar"),
-    require("../package.json"),
-    tag,
-  );
   const appId =
     process.argv[4] === "--windows-fork"
       ? require("../app/windows-fork").id
       : undefined;
+  verifyReleaseIdentity(join(root, "app.asar"), manifest(appId), tag);
   verifyResources(
     root,
     process.platform,
@@ -52,7 +48,23 @@ if (require.main === module) {
   );
 }
 
+function manifest(appId) {
+  const source = require("../package.json");
+  if (appId !== require("../app/windows-fork").id) return source;
+  const { name, productName } = require("./windows-build").extraMetadata;
+  if (!name || name === source.name)
+    throw Error("Shared Windows package name.");
+  return { ...source, name, productName };
+}
 function verifyResources(root, electronPlatformName, cpu, projectDir, appId) {
+  if (appId === require("../app/windows-fork").id) {
+    const expected = manifest(appId);
+    verifyReleaseIdentity(
+      join(root, "app.asar"),
+      expected,
+      "v" + expected.version,
+    );
+  }
   const entries = verifySources(
     join(root, "app.asar"),
     projectDir,

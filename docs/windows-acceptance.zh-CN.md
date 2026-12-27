@@ -35,16 +35,20 @@
 | U05 | 练习窗口键盘回归和语言测试 | 全流程界面回归、读屏、对比度及 60 Hz 采样 |
 | R01 | 保留 CPU 构建 | 同机 CUDA、Vulkan、内存、显存和能耗 |
 | R02 | 保留[本地服务器保护](../test/whisper.test.js)，错误不改用云端 | 显存不足与不匹配驱动实测 |
-| R03 | [稳定性脚本](../scripts/windows-soak.js)交替执行命令、锁屏、断网及空闲 | 连续八小时完整应用真机资源趋势，含系统句柄 |
-| R04 | [专用构建配置](../scripts/windows-build.js)、[目录与更新测试](../test/windows-fork.test.js) | 安装、升级、卸载、回退和中断演练 |
-| R05 | 依赖审计、来源说明、打包校验路径与本表 | 完整候选包的复核、许可证清单和独立签收 |
+| R03 | [稳定性脚本](../scripts/windows-soak.js)交替执行模拟命令、锁屏、断网及空闲，记录测试进程句柄和队列 | 连续八小时完整应用真机资源趋势 |
+| R04 | [专用构建配置](../scripts/windows-build.js)、[目录与更新测试](../test/windows-fork.test.js)、[成品比对](../scripts/windows-artifacts.js) | 安装、升级、卸载、回退和中断演练 |
+| R05 | 已生成并解包核对两份内部测试包，记录依赖、来源和限制 | 发布前许可复核和独立签收 |
 
 ## 数据与复现
+
+- `npm run --silent cases:windows` 导出[520 条用例](../scripts/windows-cases.js)，包括 100 条中文语音及其他十类共 420 条。每条都带条件、动作、预期、禁止行为和取证字段。初始状态一律为待核验。模拟测试的重复轮次不计入独立用例。
+- `npm run bench:desktop` 通过 20/20。Windows 模拟基准按八种路径分别预热五次、运行三组各 30 次，共 720/720，预热无失败。练习窗口通过 Tab、Shift+Tab、跳过和焦点返回。完整应用的 `npm run smoke` 在设置页等待焦点超时，自动审批因可能访问在线服务或凭据拒绝重试，未计为通过。
 
 - `npm run bench:chinese` 使用 16 kHz 合成包络和固定转写。键盘噪声导致 30 条超过测试等待窗口。限制瞬时峰值对静音判定的影响后，两种预览设置各 100/100，误启动和截断均为零。90 条语句的虚拟静音时间中位数和 P95 均为 1200 毫秒。该分布包含长句，不能用于判定语音短令延迟达标。
 - `npm run bench:ocr` 用 Windows 自带简体识别器、微软雅黑 UI、浅色和深色背景，对[12 个固定标签](../scripts/windows-ocr.json)进行完整字符串匹配，忽略空白。生成图在 `coverage/synthetic-ocr`。12、20、32 像素字号分别命中 0/24、10/24、18/24。模拟控件匹配 12/12。两项的输入不同，不据此推断真实 UIA 准确率。OCR 不用于授权操作。
 - `npm run smoke:readback` 只派发到临时 Chromium 窗口，不用全局键鼠。窗口收到一次点击、一次滚轮，中文和换行一致，未触发发送。取消与切窗后第二个窗口为空。
 - `npm run bench:soak -- --quick` 验证脚本。去掉 `--quick` 后每 30 秒运行一轮，八小时后退出。检查首尾时间、样本数和相邻间隔，时间跨度不能代替运行覆盖率。指标来自模拟主进程，不能代表整个 Electron。输出留在本机。
+- 保存上条命令的纯 JSON 行输出后，用 `node scripts/windows-soak-report.js <样本文件>` 汇总。覆盖判定要求有结束记录、至少八小时、至少 960 轮且间隔都不超过 45 秒。队列和子进程残留单独判定。Windows 另查本进程的系统句柄数。首轮采样最大间隔 1,327,041 毫秒，已作废并重新开始。短测 10 轮成功，未计作八小时验收。
 
 ## 连接与停止行为
 
@@ -56,6 +60,25 @@
 | 实时连接 | 旧帧和旧连接不能重新取得使用权 | 模拟媒体与连接，未开启麦克风或真实共享 |
 
 正常请求依次进入接收、观察、审批或执行、结果核验、完成或暂停。停止使当前任务失效，清空输入、标注上下文和采集等待项。锁屏和睡眠分别阻止新输入，二者解除后仍须用户重新发起。取消不会撤销已派发的操作。
+
+## Windows x64 内部测试包
+
+本次沿用 0.9.14 版本号，用于验证 Windows 分支。新增简繁中文整句命令、连续指代标注、锁屏和睡眠中断保护、拖动接管、过期画面清理。用户数据和 Chromium 会话保存在 `%APPDATA%\OpenskyWindows`。安装目录名为 `opensky-windows`，缓存名为 `opensky-windows-updater`，手动升级只指向本分支仓库。
+
+| 文件 | 字节 | SHA-256 |
+| --- | ---: | --- |
+| OpenskyWindows-0.9.14-win-x64-Setup.exe | 187231418 | `993d967435c0c66b4ef3c69f9b075b651fcc0955c0757b830b935b65441ac787` |
+| OpenskyWindows-0.9.14-win-x64.zip | 223642595 | `a479e0c36be2c97fc73385fe619a3c7448354ca7e57056a0e205e8ffe786ced1` |
+
+1. 使用 Node.js 24.14、Visual Studio 2022 Build Tools、MSVC 14.44、SDK 22621 和 CMake 3.31.6。先执行 `node scripts/check-lockfile.js` 和 `npm ci --ignore-scripts`。本机在独立目录从缓存重装了 270 个包。依赖审计没有报告漏洞，270 项签名核验通过。全量 `npm run check` 通过 1715 项，失败 0 项，跳过 7 项。
+2. 关闭签名凭据与发布，运行 `npm run pack:windows`。构建工具下载曾中断，本次从本地缓存读取 Electron 45.7.0 x64，SHA-256 与 Electron 依赖提供的记录一致。图标、版本编辑、NSIS、7-Zip 工具均按 electron-builder 26.18.1 的固定校验值核对。NSIS 使用同一工具包中的原生编译器，避免命令包装脚本破坏引号。
+3. 在本机可信的构建目录运行 `npm run verify:windows`，不执行安装器。校验安装器 SHA-512、大小、版本、更新来源与缓存名，分别提取安装器内的应用和 ZIP，逐文件比对 87 项，复核代码、资源、程序架构和语音模型。两份 SHA-256 与上表一致。安装器还含安装逻辑，解出应用不能验证安装行为。重建时间等因素会改变输出文件的哈希值。
+
+### 组件与许可记录
+
+- 主程序及两个原生服务随包提供 MIT 许可。[语音服务](../scripts/whisper.js)使用 whisper.cpp 提交 `96ec4d9`，[视觉服务](../scripts/llama.js)使用 llama.cpp 提交 `7b923e6`，视觉模型权重不在包内。Windows 控件辅助程序从[仓库源码](../app/controls/windows-helper.cs)构建。
+- [Whisper 原始权重许可](https://github.com/openai/whisper#license)为 MIT。[量化权重来源](https://huggingface.co/ggerganov/whisper.cpp/tree/5359861c739e955e79d9a303bcbc70fb988958b1)中的 `ggml-base-q5_1.bin` 实测 SHA-256 为 `422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898`。外发前需复核权重和第三方数据的归属与许可通知。
+- Electron 和 Chromium 许可见包内 `LICENSE.electron.txt` 与 `LICENSES.chromium.html`。从应用归档中读取 22 个 npm 依赖清单，16 个标注 MIT，另有 argparse 2.0.1（Python-2.0）、comlink 4.4.2（Apache-2.0）、graceful-fs 4.2.12 和 sax 1.6.1（BlueOak-1.0.0）、semver 7.8.6（ISC）、tesseract-wasm 0.11.0（BSD-2-Clause）。完整版本见[依赖锁定文件](../package-lock.json)。
 
 ## 回退与交付限制
 

@@ -11,6 +11,28 @@ test("the Windows installer, archive, login ID and user profile are independent"
   assert.notEqual(spec.appId, source.appId);
   assert.equal(spec.appId, id);
   assert.equal(spec.extraMetadata.productName, product);
+  assert.equal(spec.extraMetadata.homepage, "https://github.com/" + repo);
+  assert.equal(
+    spec.extraMetadata.bugs.url,
+    spec.extraMetadata.homepage + "/issues",
+  );
+  assert.equal(
+    spec.extraMetadata.repository.url,
+    "git+" + spec.extraMetadata.homepage + ".git",
+  );
+  // One-click per-user NSIS uses the npm name for both paths.
+  const {
+    getWindowsInstallationDirName,
+  } = require("app-builder-lib/out/targets/targetUtil");
+  const name = spec.extraMetadata.name ?? require("../package.json").name;
+  assert.equal(
+    getWindowsInstallationDirName({ sanitizedName: name }, false),
+    "opensky-windows",
+  );
+  assert.notEqual(
+    name.toLowerCase(),
+    require("../package.json").name.toLowerCase(),
+  );
   assert.equal(spec.afterPack, source.afterPack);
   assert.deepEqual(spec.win.extraResources, source.win.extraResources);
   assert(spec.publish.url.includes(repo + "/releases/"));

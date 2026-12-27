@@ -59,7 +59,7 @@ function verifyReleaseIdentity(archive, source, tag) {
   const packaged = JSON.parse(
     asar.extractFile(archive, "package.json", false).toString("utf8"),
   );
-  for (const key of ["name", "main", "version"]) {
+  for (const key of ["name", "productName", "main", "version"]) {
     if (packaged[key] !== source[key])
       throw Error("Packaged manifest differs from source: " + key);
   }

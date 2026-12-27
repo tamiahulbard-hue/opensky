@@ -5,6 +5,20 @@ const assert = require("node:assert/strict");
 const { setTimeout: wait } = require("node:timers/promises");
 const { desktop } = require("./windows-desktop-fixture");
 
+function counter() {
+  if (process.platform !== "win32") return () => undefined;
+  const kernel = require("koffi").load("kernel32.dll");
+  const current = kernel.func("void* __stdcall GetCurrentProcess()");
+  const read = kernel.func(
+    "int __stdcall GetProcessHandleCount(void*, _Out_ uint32_t*)",
+  );
+  return () => {
+    const result = [0];
+    if (!read(current(), result)) throw Error("Cannot read runner handles.");
+    return result[0];
+  };
+}
+
 async function cycle(desk) {
   desk.front = "editor";
   desk.barFocused = false;
@@ -57,6 +71,7 @@ async function soak({
   interval = 30000,
   report = console.log,
 } = {}) {
+  const handles = counter();
   const desk = desktop({ mock });
   const start = process.hrtime.bigint();
   const elapsed = () => Number(process.hrtime.bigint() - start) / 1e6;
@@ -74,13 +89,19 @@ async function soak({
           elapsedMs: Math.round(elapsed()),
           rss,
           heapUsed,
+          handles: handles(),
           resources: resources.length,
           children: resources.filter((name) => name === "ProcessWrap").length,
           queued: desk.api.queued(),
         }),
       );
       if (elapsed() >= duration) break;
-      await wait(Math.max(0, Math.min(interval, duration - elapsed())));
+      // Keep a regular cadence. Never replay missed cycles after sleep.
+      const next = Math.min(
+        duration,
+        (Math.floor(elapsed() / interval) + 1) * interval,
+      );
+      while (elapsed() < next) await wait(Math.ceil(next - elapsed()));
     } while (elapsed() < duration);
     report(
       JSON.stringify({

@@ -17,13 +17,18 @@ else if (
     "check-scroll-pictures",
     "practice-smoke",
     "window-readback",
+    "overlay-smoke",
+    "ocr-smoke",
   ].includes(name)
 )
   throw Error("Unknown window test.");
 const profile = mkdtempSync(join(tmpdir(), "opensky-window-test-"));
 try {
   const env =
-    name === "practice-smoke" || name === "window-readback"
+    name === "practice-smoke" ||
+    name === "window-readback" ||
+    name === "overlay-smoke" ||
+    name === "ocr-smoke"
       ? Object.fromEntries(
           Object.entries(process.env).filter(([key]) =>
             /^(systemroot|windir|temp|tmp|path|display|xauthority|xdg_runtime_dir|wayland_display)$/i.test(

@@ -531,6 +531,10 @@ Type `open browser https://example.org/` to open a site in its own window. Type 
 
 On Windows a Live connection keeps at most one idle sample in flight. A request supersedes the older sample. Stop releases pending capture callbacks and a closed connection cannot start a new capture. Local label recognition keeps one active bitmap and up to two waiting images. An evicted image returns no match.
 
+Windows idle Live video suppresses byte-identical pictures for up to five seconds. A change, a new display or a requested observation sends a fresh picture. Only a digest and time are retained for suppression. Action verification never uses this idle cache.
+
+For a named Chinese pointing request, Opensky first checks native controls. If those cannot identify the label, it can read the already authorized screen locally using installed Windows OCR languages. It requires one complete, unique text line and checks the same screen again before drawing. OCR results never authorize input or supply control references. This visual fallback does not support relative follow-up references. Small text and unavailable language packs can prevent a match.
+
 Your AI needs to see the screen to help with it. Opensky takes a picture of the shared screen when you ask for something and another after each batch of steps. Pictures are reduced to at most 1,440 pixels on the longest side.
 
 On Windows, a shared monitor can still show an earlier video frame just after a scroll. If Gemini Live saw rapid updates while listening, the first picture for a request can wait for two more video frames or 120 ms, whichever comes first. If the screen stays still, Opensky draws the current picture when the wait ends.
@@ -570,6 +574,8 @@ On Windows, the first command after choosing a screen or pressing **Carry on** c
 **Code and tests.** [share.js](app/share.js) picks the screen. The `capture` and `media` functions in [main.js](app/main.js) take the pictures. [map.js](app/controls/map.js) turns button names into a list and leaves out anything that looks private. [platform.js](app/controls/platform.js) reads them through [mac.js](app/controls/mac.js), [windows.js](app/controls/windows.js) or [linux.js](app/controls/linux.js), in a separate [worker](app/controls/worker.js). Tests: [share](test/share.test.js), [control guard](test/control-guard.test.js), [Mac](test/mac-controls.test.js), [Windows](test/windows-controls.test.js) and [Linux](test/linux-controls.test.js) controls.
 
 ## Clicking and typing
+
+On Windows, a held mouse button during a borrowed-pointer target check releases the pointer restriction. Even if the person releases the button before that check finishes, Opensky pauses the click and leaves the pointer where the person took over.
 
 On a Mac and on Windows, Opensky has its own blue pointer, so you can see where it’s about to act and keep using your mouse. It appears near the first target, then moves between targets. If it knows the button, it can often press it without a mouse at all. Otherwise it borrows your mouse for a few hundredths of a second, clicks and puts it back. To scroll on Windows, it lets your mouse rest there for a tenth of a second first, because some apps would otherwise scroll twice as far.
 
@@ -1224,6 +1230,8 @@ flowchart LR
 | Command line | Everything in [app/headless](app/headless) |
 
 ## Testing and releasing
+
+Windows x64 local vision includes an AVX-free compatible server, selected after an unsupported-instruction exit. ARM builds use their native server. Both local inference servers limit their CPU threads to leave capacity for other applications. These bounds do not establish GPU support or a measured inference speedup.
 
 The Windows fork has a [separate build profile](scripts/windows-build.js) and [acceptance report](docs/windows-acceptance.zh-CN.md). Use `npm run pack:windows` for a local x64 build with publishing disabled. The per-user installer uses the package name `opensky-windows` to keep the installation and updater cache separate from upstream. Keep the upstream distribution commands separate.
 

@@ -22,6 +22,34 @@ function desk({ hand = () => {}, pressing = () => false } = {}) {
 const target = { x: 500, y: 300 };
 const fine = async () => {};
 
+test("Windows releases a pinned pointer during a slow target check and preserves takeover after release", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  let held = false;
+  const d = desk({ pressing: () => held });
+  d.pointer.yieldToDrag = true;
+  const log = [];
+  d.pointer.driver.pin = () => log.push("pin");
+  d.pointer.driver.unpin = () => log.push("unpin");
+  const gate = Promise.withResolvers();
+  let checks = 0;
+  const task = d.pointer.borrow(
+    target,
+    async () => {
+      if (++checks === 2) await gate.promise;
+    },
+    () => assert.fail("clicked"),
+  );
+  const rejected = assert.rejects(task, /You took control/);
+  await new Promise(setImmediate);
+  held = true;
+  t.mock.timers.tick(10);
+  assert(log.includes("unpin"));
+  held = false;
+  gate.resolve();
+  await rejected;
+  assert.deepEqual(d.at, target);
+});
+
 test("a click borrows the mouse and puts it back", async () => {
   const d = desk();
   await d.pointer.borrow(target, fine, (p) => d.log.push(["click", p.x, p.y]));

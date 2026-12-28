@@ -5,7 +5,14 @@ const IDLE_TIMEOUT = 120000;
 const MAX_PIXELS = 4_000_000;
 
 // Accept only an unambiguous, complete label. Never turn a match into input.
-function matchLabel(words, target, width, height) {
+function matchLabel(words, target, width, height, backend) {
+  if (backend === "windows")
+    return require("./windows-labels").matchWindowsLabel(
+      words,
+      target,
+      width,
+      height,
+    );
   const clean = (text) =>
     text
       .toLowerCase()
@@ -50,9 +57,21 @@ function matchLabel(words, target, width, height) {
 
 function decodeFrame(frame) {
   const { nativeImage } = require("electron");
-  const img = nativeImage.createFromDataURL(frame);
-  const { width, height } = img.getSize();
+  let img = nativeImage.createFromDataURL(frame);
+  let { width, height } = img.getSize();
   if (!width || !height || width * height > MAX_PIXELS) return null;
+  if (process.platform === "win32") {
+    const scale = Math.min(
+      2,
+      2400 / Math.max(width, height),
+      Math.sqrt(MAX_PIXELS / (width * height)),
+    );
+    if (scale > 1) {
+      width = Math.floor(width * scale);
+      height = Math.floor(height * scale);
+      img = img.resize({ width, height, quality: "best" });
+    }
+  }
   return { width, height, data: img.toBitmap() };
 }
 
@@ -65,17 +84,20 @@ function decodeFrame(frame) {
 // read starts a fresh one instead of waiting behind a job nobody will collect.
 class LabelPool {
   constructor(options = {}) {
-    this.timeout = options.timeout ?? READ_TIMEOUT;
+    this.timeout =
+      options.timeout ?? (process.platform === "win32" ? 3000 : READ_TIMEOUT);
     this.idleMs = options.idleMs ?? IDLE_TIMEOUT;
     this.decode = options.decode ?? decodeFrame;
     this.createWorker =
       options.createWorker ??
       (() =>
-        new Worker(require.resolve("./label-worker"), {
-          stdout: true,
-          stderr: true,
-          env: {},
-        }));
+        process.platform === "win32"
+          ? new (require("./windows-labels").WindowsLabels)()
+          : new Worker(require.resolve("./label-worker"), {
+              stdout: true,
+              stderr: true,
+              env: {},
+            }));
     this.worker = null;
     this.active = null;
     this.queue = [];
@@ -102,6 +124,7 @@ class LabelPool {
     if (!request || request !== this.active) return;
     this.finish(request.id, {
       words: message.words,
+      ...(message.backend === "windows" && { backend: "windows" }),
       width: request.width,
       height: request.height,
     });
@@ -251,7 +274,7 @@ function closeLabelWorker() {
 // Find one target on a frame. The demo recorder uses this directly.
 function readLabel(frame, target, signal, read = readWords) {
   return read(frame, signal).then(
-    (r) => r && matchLabel(r.words, target, r.width, r.height),
+    (r) => r && matchLabel(r.words, target, r.width, r.height, r.backend),
   );
 }
 

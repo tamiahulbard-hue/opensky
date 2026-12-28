@@ -172,6 +172,10 @@ class WhisperServer extends PackagedServer {
     return [
       ["--host", "127.0.0.1", "--port", String(port)],
       ["--request-path", path, "--model", model],
+      [
+        "--threads",
+        String(require("./local-resources").localThreads("speech")),
+      ],
     ].flat();
   }
   async warm(url, options) {

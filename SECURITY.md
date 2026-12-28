@@ -85,6 +85,10 @@ Each click, text replacement or drop-down selection asks for approval by hand, e
 
 ### Screen detail and stale actions
 
+Windows read-only OCR uses a reusable hidden Windows PowerShell process running a fixed bundled script. Authorized image pixels are sent as JSON on stdin, never as executable command text or paths. The child receives only Windows and temporary-directory environment values, uses installed OCR language packs, writes no image files and makes no network requests. The bounded OCR pool kills it on active cancellation, timeout, idle expiry or Stop. Recognition can draw a label after a second unchanged-frame check. It cannot authorize a click, type text or create a native control identity. Windows OCR rectangles are rotated back into image coordinates using the reported text angle.
+
+Idle Live picture suppression retains one SHA-256 digest, display version and timestamp per connection in memory. It is used only to reduce identical idle uploads, never for action freshness checks. No new destination or stored preference is introduced.
+
 On supported desktop tool connections, the selected model may request up to three higher-detail regions during a request. Each comes from the screen already being shared. A region can reveal text too small to read in the full view. Only the crop goes to that same service for the close-up. If that part of the screen has changed since the model saw it, Opensky discards the crop and sends the whole shared screen again at its usual detail. It never goes to a second provider, a file or the clipboard. Live video does not use this tool.
 
 The action binding stays in memory. A new observation, a cancelled request or a consumed view invalidates it. A second click needs another screen. Opensky checks the live target again after approval, including the original window for a coordinate click when available. It can still miss a visual change between the last check and dispatch.

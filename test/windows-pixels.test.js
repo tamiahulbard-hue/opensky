@@ -65,6 +65,7 @@ test("the renderer uses the monitor pixel offset for the label and pointer at 15
     innerWidth: 1707,
     innerHeight: 960,
     devicePixelRatio: 1.5,
+    matchMedia: () => ({ matches: false }),
     sky: {
       on: (event, fn) => {
         listeners[event] = fn;

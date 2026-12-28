@@ -155,6 +155,10 @@ function verifyResources(root, electronPlatformName, cpu, projectDir, appId) {
       [join(root, "..", executable + ".exe"), cpu],
       [binding, cpu],
       [join(root, "llama", "llama-server.exe"), cpu],
+      ...require("../app/on-device")
+        .programs("win32", cpu)
+        .slice(1)
+        .map((file) => [join(root, "llama", file), cpu]),
       ...require("../app/whisper")
         .programs("win32", cpu)
         .map((file) => [join(root, "whisper", file), cpu]),

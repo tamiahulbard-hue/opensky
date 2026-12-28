@@ -67,9 +67,9 @@ function serverBuilds(target, system = platform, cpu = arch, beside = ported) {
   if (cpu === "arm64")
     return { [file]: ["-DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16"] };
   const builds = { [file]: ["-DGGML_AVX2=ON"] };
-  if (target === "whisper-server") {
+  if (target === "whisper-server" || target === "llama-server") {
     // Older x64 PCs can fall back after an unsupported instruction.
-    builds["whisper-server-compat.exe"] = [
+    builds[target + "-compat.exe"] = [
       "-DGGML_AVX=OFF",
       "-DGGML_AVX2=OFF",
       "-DGGML_BMI2=OFF",

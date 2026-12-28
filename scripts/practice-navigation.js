@@ -18,10 +18,21 @@ module.exports = async function practiceNavigation(bar, coach, until) {
     "practice instructions to reach the command input",
   );
   // Follow Tab across window boundaries. No desktop keystrokes are sent.
-  await until(
-    () => bar.isFocused() && ask('document.hasFocus() && $("go").hidden'),
-    "the idle keyboard-only bar to receive focus",
-  );
+  try {
+    await until(
+      () => bar.isFocused() && ask('document.hasFocus() && $("go").hidden'),
+      "the idle keyboard-only bar to receive focus",
+    );
+  } catch (error) {
+    const state = await ask(
+      '({focused:document.hasFocus(),sendHidden:$("go").hidden,mode,voice:!!prefs?.voice,typed:!!input.value.trim()})',
+    );
+    throw Error(
+      error.message +
+        " " +
+        JSON.stringify({ windowFocused: bar.isFocused(), ...state }),
+    );
+  }
   await ask(tab('$("gear")'));
   await until(
     () => coach.isFocused() && guide('document.activeElement === $("title")'),

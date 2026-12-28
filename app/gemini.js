@@ -405,7 +405,7 @@ class Gemini {
     if (turn.ocr?.frame !== frame)
       turn.ocr = { frame, words: this.readWords(frame, signal) };
     return turn.ocr.words.then(
-      (r) => r && matchLabel(r.words, text, r.width, r.height),
+      (r) => r && matchLabel(r.words, text, r.width, r.height, r.backend),
     );
   }
   readWords(frame, signal) {

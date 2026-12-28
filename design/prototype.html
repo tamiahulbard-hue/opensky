@@ -2770,7 +2770,9 @@
         line-height: 1.35;
         padding: 7px 13px;
         border-radius: var(--radius-tile);
-        white-space: nowrap;
+        width: max-content;
+        max-width: min(280px, calc(100vw - 16px));
+        overflow-wrap: anywhere;
         box-shadow:
           0 0 0 2px #ffffffd9,
           0 12px 24px -8px #02103080;

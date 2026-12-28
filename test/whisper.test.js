@@ -78,6 +78,26 @@ test("the packaged server is private to Opensky and starts once", async () => {
   );
 });
 
+test("local vision stays on its compatible CPU program after an unsupported instruction", async () => {
+  const server = new ModelServer("/fixture", "/models", {
+    platform: "win32",
+    arch: "x64",
+  });
+  const launched = [];
+  server.open = async (file) => {
+    launched.push(file);
+    if (file === "llama-server.exe")
+      throw Object.assign(Error("unsupported instruction"), {
+        code: 0xc000001d,
+      });
+    return "http://127.0.0.1/fixture";
+  };
+  assert.equal(await server.start(), "http://127.0.0.1/fixture");
+  assert.deepEqual(launched, ["llama-server.exe", "llama-server-compat.exe"]);
+  assert.deepEqual(server.programs, ["llama-server-compat.exe"]);
+  server.close();
+});
+
 test("a slow packaged Whisper skips previews and still runs the final command", async (t) => {
   t.after(() => usePackagedWhisper(null));
   let now = 0;
@@ -168,13 +188,21 @@ test("Windows on ARM uses its own program and falls back to the x64 ones", async
   assert.deepEqual(list({}), x64);
   assert.deepEqual(list({ translated: true }), [own, ...x64]);
   assert.deepEqual(
-    new ModelServer(dir, dir, { platform: "win32", translated: true }).programs,
-    ["llama-server.exe"],
+    new ModelServer(dir, dir, {
+      platform: "win32",
+      arch: "x64",
+      translated: true,
+    }).programs,
+    ["llama-server.exe", "llama-server-compat.exe"],
   );
   fs.writeFileSync(path.join(dir, "llama-server-arm64.exe"), "");
   assert.deepEqual(
-    new ModelServer(dir, dir, { platform: "win32", translated: true }).programs,
-    ["llama-server-arm64.exe", "llama-server.exe"],
+    new ModelServer(dir, dir, {
+      platform: "win32",
+      arch: "x64",
+      translated: true,
+    }).programs,
+    ["llama-server-arm64.exe", "llama-server.exe", "llama-server-compat.exe"],
   );
   const { server, launched } = fixture({
     list: list({ translated: true }),

@@ -8,6 +8,10 @@ const { download } = require("./download");
 
 const program = (platform) =>
   platform === "win32" ? "llama-server.exe" : "llama-server";
+const programs = (platform, arch = process.arch) =>
+  platform === "win32" && arch === "x64"
+    ? [program(platform), "llama-server-compat.exe"]
+    : [program(platform)];
 const source =
   "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF/resolve/52d6c8ffea26cc873ac5ad116f8631268d7eb503/";
 const model = {
@@ -32,8 +36,8 @@ const needs = { memory: 8, storage: 3 };
 
 class ModelServer extends PackagedServer {
   constructor(dir, models, options = {}) {
-    const { platform = process.platform } = options;
-    super(dir, { timeout: 120000, ...options, list: [program(platform)] });
+    const { platform = process.platform, arch = process.arch } = options;
+    super(dir, { timeout: 120000, ...options, list: programs(platform, arch) });
     this.models = models;
   }
   available() {
@@ -50,6 +54,10 @@ class ModelServer extends PackagedServer {
       ["--api-prefix", prefix],
       ["--model", model.files[0].name, "--mmproj", model.files[1].name],
       ["--ctx-size", "8192", "--parallel", "1"],
+      [
+        "--threads",
+        String(require("./local-resources").localThreads("vision")),
+      ],
       ["--offline", "--no-webui", "--jinja"],
     ].flat();
   }
@@ -192,4 +200,4 @@ class OnDevice {
     this.server.close();
   }
 }
-module.exports = { OnDevice, ModelServer, model, program, total };
+module.exports = { OnDevice, ModelServer, model, program, programs, total };

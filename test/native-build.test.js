@@ -62,7 +62,10 @@ test("Windows ARM builds use the portable Clang toolset and no x86 instructions"
       assert.deepEqual(Object.keys(arm), programs("win32", "arm64"));
       assert.deepEqual(Object.keys(x64), programs("win32", "x64"));
       assert(x64["whisper-server-compat.exe"].includes("-DGGML_AVX=OFF"));
-    } else assert.equal(Object.keys(x64).length, 1);
+    } else {
+      assert(x64["llama-server-compat.exe"].includes("-DGGML_AVX=OFF"));
+      assert(x64["llama-server-compat.exe"].includes("-DGGML_AVX2=OFF"));
+    }
     assert.deepEqual(serverBuilds(target, "darwin", "arm64"), { [target]: [] });
   }
 });

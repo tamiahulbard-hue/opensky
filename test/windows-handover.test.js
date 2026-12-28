@@ -16,6 +16,18 @@ function submit(desk, text, { hold = 90, keys = [ENTER] } = {}) {
 }
 const ends = (desk) => desk.ended.map(({ kind }) => kind);
 
+test("identical idle Windows frames are suppressed while requested frames are always delivered", async (t) => {
+  const desk = desktop(t);
+  const image = "data:image/jpeg;base64,YWJj";
+  desk.picture = () => image;
+  const client = desk.api.liveVideo();
+  assert.equal(await client.frame(true, false), image);
+  assert.equal(await client.frame(true, false), "");
+  assert.equal(await client.frame(true, true), image);
+  assert.equal(await client.frame(true, false), image);
+  assert.equal(await client.frame(false, true), image);
+});
+
 test("Windows distinguishes listening from a Live request on the same screen stream", async (t) => {
   const desk = desktop(t);
   const phases = [];

@@ -148,12 +148,23 @@ const { clickPatch, pointTarget } = require("./controls/map");
 const { PointHistory, pointRequest } = require("./controls/point-history");
 const pointHistory = new PointHistory();
 async function localPoint(query) {
-  const found = await pointHistory.point(
+  let found = await pointHistory.point(
     query,
     guard,
     () => shared().id,
     clearOverlay,
   );
+  if (!found && query.label && !guard.signal.aborted) {
+    const { visualPoint } = require("./controls/visual-point");
+    found = await visualPoint({
+      label: query.label,
+      signal: guard.signal,
+      display: () => shared().id,
+      read: () => guard.read(),
+      recognize: require("./pointing").readLabel,
+      mark,
+    }).catch(() => false);
+  }
   return found
     ? tr("Marked")
     : tr("Which control do you mean? Say its full name.");
@@ -3234,6 +3245,7 @@ function connect() {
   // and invalidates an older idle sample, even with the same pixels.
   let idleRead = false,
     frameVersion = 0;
+  const idleFrames = new (require("./idle-frames").IdleFrames)();
   const client = new Client(key, {
     prepare,
     tr: trace,
@@ -3394,6 +3406,7 @@ function connect() {
     frame: async (background = false, working = false) => {
       if (unavailable.size || live !== client) return "";
       const idle = windows && background === true && !working;
+      if (!idle) idleFrames.clear();
       if (idle && idleRead) return "";
       if (idle) idleRead = true;
       const sample = ++frameVersion;
@@ -3445,6 +3458,7 @@ function connect() {
           guard.saw(frame, hands);
         if (token !== epoch || count !== reviewCount() || reviewing())
           return "";
+        if (idle && !idleFrames.accept(frame, version)) return "";
         if (background !== true) offerStop(token);
         pictures = [frame, ...pictures].slice(0, 2);
         return frame;

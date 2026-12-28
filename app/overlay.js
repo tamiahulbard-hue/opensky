@@ -53,8 +53,10 @@ function movePointer(step, pixel) {
     peak.className = "pointer";
     document.body.append(peak);
     // The first time, it comes up from a little below.
-    peak.style.transform = at + " translate(40px, 60px)";
-    void peak.offsetWidth;
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      peak.style.transform = at + " translate(40px, 60px)";
+      void peak.offsetWidth;
+    }
   }
   peak.className = step.slow ? "pointer slow" : "pointer";
   peak.style.transform = at;

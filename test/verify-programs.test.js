@@ -6,7 +6,7 @@ const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 const { verifyPrograms } = require("../scripts/verify-programs");
 const { files, model } = require("../app/whisper");
-const { program } = require("../app/on-device");
+const { programs } = require("../app/on-device");
 const { helperFile } = require("../app/controls/windows");
 const { build } = require("../package.json");
 
@@ -18,7 +18,7 @@ for (const [platform, key, arch] of [
 ]) {
   const folders = {
     whisper: files(platform, arch),
-    llama: [program(platform), "LICENSE"],
+    llama: [...programs(platform, arch), "LICENSE"],
     ...(key === "win" && { controls: [helperFile] }),
   };
   test(`${key} ${arch} packages only the expected speech and model files`, (t) => {
@@ -57,7 +57,7 @@ for (const [platform, key, arch] of [
     for (const { to, filter } of build[key].extraResources) {
       const allowed =
         key === "win" && arch === "arm64"
-          ? filter.filter((name) => name !== "whisper-server-compat.exe")
+          ? filter.filter((name) => !name.endsWith("-compat.exe"))
           : filter;
       const own = (name) => name.endsWith("-arm64.exe");
       assert.deepEqual(
@@ -83,7 +83,8 @@ test("the Windows package can carry programs for Windows on ARM", (t) => {
     );
   };
   for (const file of files("win32", "x64")) put("whisper", file);
-  for (const file of [program("win32"), "LICENSE"]) put("llama", file);
+  for (const file of [...programs("win32", "x64"), "LICENSE"])
+    put("llama", file);
   put("controls", helperFile);
   const check = (arch) => verifyPrograms(root, "win32", arch, digest);
   assert.deepEqual(check("x64"), []);

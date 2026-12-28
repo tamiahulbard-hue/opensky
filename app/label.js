@@ -3,6 +3,7 @@ function bubble(text) {
   const label = document.createElement("span");
   label.dir = "auto";
   label.textContent = text;
+  label.style.maxWidth = Math.max(0, Math.min(280, innerWidth - 16)) + "px";
   return label;
 }
 // The logo's peak points at the exact coordinate. Its label stays off it.

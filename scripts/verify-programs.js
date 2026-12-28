@@ -2,7 +2,7 @@ const { createHash } = require("node:crypto");
 const { existsSync, readdirSync, readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { files, model, modelDigest, forArm } = require("../app/whisper");
-const { program } = require("../app/on-device");
+const { programs } = require("../app/on-device");
 const { helperFile } = require("../app/controls/windows");
 
 // The programs beside the app are signed with it. Compare each whole folder, so
@@ -12,7 +12,7 @@ function verifyPrograms(root, platform, arch, digest = modelDigest) {
   const ported = [];
   const folders = {
     whisper: files(platform, arch),
-    llama: [program(platform), "LICENSE"],
+    llama: [...programs(platform, arch), "LICENSE"],
     ...(platform === "win32" && { controls: [helperFile] }),
   };
   for (const [name, expected] of Object.entries(folders)) {

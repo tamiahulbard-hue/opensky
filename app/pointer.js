@@ -33,16 +33,30 @@ class Pointer {
     await this.free(check);
     const home = this.cursor();
     const place = this.toScreen(target);
+    let yielded = false,
+      watch;
     // If a drag starts during the loan, let go immediately. Waiting for a
     // release here would keep the person's pointer pinned on Windows.
     const ready = async () => {
       await check();
-      if (this.driver.pressing?.()) throw Error("Paused · You took control");
+      if (yielded || this.driver.pressing?.()) {
+        if (this.yieldToDrag) yielded = true;
+        throw Error("Paused · You took control");
+      }
     };
-    await this.driver.move(place);
     try {
+      await this.driver.move(place);
       // Windows can keep it there, whatever the hand does.
       this.driver.pin?.(place);
+      if (this.yieldToDrag) {
+        watch = setInterval(() => {
+          if (!yielded && this.driver.pressing?.()) {
+            yielded = true;
+            this.driver.unpin?.();
+          }
+        }, 10);
+        watch.unref?.();
+      }
       // Apps need a moment to notice what is under the pointer.
       await this.delay(rest);
       await ready();
@@ -53,9 +67,14 @@ class Pointer {
         await this.driver.move(place);
         await ready();
       }
+      // The physical-button monitor covers waiting and target checks. End it
+      // before our own injected button events can look like a hand takeover.
+      clearInterval(watch);
+      watch = undefined;
       await act(place);
       await this.delay(30);
     } finally {
+      clearInterval(watch);
       this.driver.unpin?.();
       const now = this.cursor();
       const hand = { x: now.x - target.x, y: now.y - target.y };
@@ -68,7 +87,7 @@ class Pointer {
         hand.x = hand.y = 0;
       // Moving back with a physical button down would drag the person's
       // selection. Release the pin even when the click itself was cancelled.
-      if (!this.yieldToDrag || !this.driver.pressing?.())
+      if (!this.yieldToDrag || (!yielded && !this.driver.pressing?.()))
         await this.driver.move(
           this.toScreen({
             x: Math.round(home.x + hand.x),

@@ -293,6 +293,8 @@ Drawn over other apps, so they need to stand out on any background: `accent` wit
 
 They appear in 500 ms, take no clicks and are left out of Opensky’s own screenshots. Labels stay on one line up to 280 wide, then wrap.
 
+The label width also fits inside the viewport with an 8 px margin on both sides, including at 200% zoom. The arrow stays at its target while the text wraps.
+
 **In the app.** `app/overlay.html`, `app/overlay.js`, `app/label.css`, `app/controls/numbers.js`.
 
 ## Cursor
@@ -302,6 +304,8 @@ They appear in 500 ms, take no clicks and are left out of Opensky’s own screen
 The logo’s peak as a pointer, 34 across. Blue and slightly see-through with a glow, so nobody mistakes it for their own. It fades in just below the first target, glides there before the click, and dips as it presses.
 
 People keep their own pointer and can use it while Opensky works. Moving the mouse never stops anything. The pointer stays between steps and leaves just after the last one. It’s left out of screenshots. With Reduce Motion it appears in place.
+
+With Reduce Motion, the first appearance skips the initial below-target layout. A Windows drag releases a borrowed pointer even while a target check is pending, and prevents the pending click after the button is released.
 
 A Mac and Windows have one real pointer. When a button can’t be pressed directly, Opensky borrows it for a moment, clicks, and puts it back. On Linux it still drives the real one, so there’s no second pointer. It waits until the mouse rests before it clicks.
 

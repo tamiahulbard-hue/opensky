@@ -9,11 +9,14 @@ const path = require("node:path");
 const { file, read, screens } = require("./design");
 
 const args = process.argv.slice(2);
+const profileFlag = args.indexOf("--profile");
+const managedProfile = profileFlag >= 0 ? args.splice(profileFlag, 2)[1] : null;
 const flag = args.indexOf("--boards");
 const boards = flag >= 0 ? path.resolve(args.splice(flag, 2)[1]) : "";
 const wanted = args.filter((arg) => !arg.startsWith("-"));
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), "opensky-design-"));
+const profile =
+  managedProfile || fs.mkdtempSync(path.join(os.tmpdir(), "opensky-design-"));
 
 app.setPath("userData", profile);
 app.commandLine.appendSwitch("force-device-scale-factor", "2");
@@ -117,6 +120,20 @@ app.whenReady().then(async () => {
     console.error(error);
     code = 1;
   }
-  fs.rmSync(profile, { recursive: true, force: true });
+  if (!managedProfile) {
+    try {
+      fs.rmSync(profile, {
+        recursive: true,
+        force: true,
+        maxRetries: 8,
+        retryDelay: 150,
+      });
+    } catch {
+      console.error(
+        "The temporary design profile is still locked. Use npm run design:screens.",
+      );
+      code = 1;
+    }
+  }
   app.exit(code);
 });

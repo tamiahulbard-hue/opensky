@@ -2,52 +2,49 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { existsSync, readFileSync } = require("node:fs");
 const { join } = require("node:path");
-const { version } = require("../package.json");
-
 const docs = join(__dirname, "../docs");
 const page = readFileSync(join(docs, "index.html"), "utf8");
 const links = [...page.matchAll(/\s(?:href|src|poster)="([^"]+)"/g)].map(
-  (match) => match[1],
+  (m) => m[1],
 );
-
-test("every link inside the website leads somewhere", () => {
-  const ids = new Set(
-    [...page.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]),
-  );
+test("every project page link has a local target or HTTPS destination", () => {
+  const ids = new Set([...page.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
   for (const link of links) {
     if (/^https:/.test(link)) continue;
     const [file, hash] = link.split("#");
-    if (file) assert.ok(existsSync(join(docs, file)), link);
-    else assert.ok(ids.has(hash), link);
+    if (file) assert(existsSync(join(docs, file)), link);
+    else assert(ids.has(hash), link);
   }
-  // Other pages and the README link to these.
-  for (const id of ["demo", "stargazing", "recording", "latency", "questions"])
-    assert.ok(ids.has(id), id);
+  for (const id of ["features", "status", "build", "docs"]) assert(ids.has(id));
 });
-
-test("the website offers the current version for each system", () => {
-  const downloads = links.filter((link) => link.includes("/download/"));
-  const base = `https://github.com/saadkamal/opensky/releases/download/v${version}/Opensky-${version}-`;
-  assert.deepEqual(
-    downloads,
-    ["mac-arm64.dmg", "win-x64-Setup.exe", "linux-x64.AppImage"].map(
-      (name) => base + name,
+test("OpenSkydive describes its own Windows internal build without advertising upstream installers", () => {
+  assert(page.includes("OpenSkydive"));
+  assert(page.includes("Windows"));
+  assert(page.includes("未签名"));
+  assert(page.includes("验收"));
+  assert(
+    links.some(
+      (link) => link === "https://github.com/tamiahulbard-hue/opensky",
     ),
   );
-  assert.match(page, new RegExp(`Version ${version.replaceAll(".", "\\.")},`));
+  assert.equal(
+    links.filter((link) => link.includes("/releases/download/")).length,
+    0,
+  );
+  assert.doesNotMatch(page, /saadkamal|Monstar Lab|notarized/);
 });
-
-test("the website loads nothing from other servers", () => {
+test("the website loads no external scripts, pictures or styles", () => {
   const loaded = [
     ...page.matchAll(
       /<(?:script|img|source|track|link rel="stylesheet")[^>]*\s(?:src|href)="([^"]+)"/g,
     ),
-  ].map((match) => match[1]);
-  assert.ok(loaded.length > 5);
+  ].map((m) => m[1]);
+  assert(loaded.length > 5);
   for (const file of loaded) assert.doesNotMatch(file, /^(?:https?:)?\/\//);
   for (const file of ["site.css", "site.js"])
     assert.doesNotMatch(
       readFileSync(join(docs, file), "utf8"),
       /https?:|fetch\(|XMLHttpRequest|sendBeacon/,
     );
+  assert(page.includes("default-src 'none'"));
 });

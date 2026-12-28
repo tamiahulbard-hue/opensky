@@ -83,7 +83,7 @@ test("the downloaded app must match the release tag and reviewed entry point", a
     assert.throws(() => check(tag), /tag/);
   for (const patch of [
     { name: "another" },
-    { productName: "OpenskyWindows" },
+    { productName: "OpenSkydive" },
     { main: "app/other.js" },
     { version: "1.2.4" },
   ]) {

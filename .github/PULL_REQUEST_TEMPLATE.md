@@ -1,27 +1,16 @@
-<!-- Thank you for helping! Until 31 December 2026 we’re focusing on fixing bugs. For a new feature, please open an issue instead and let me build it for you. Here’s why: https://github.com/saadkamal/opensky/blob/main/ANNOUNCEMENT.md -->
+## 用户可见变化
 
-<!-- Please start the title with one of these, so it’s easy to see what your PR is about:
-[BUG - WIN]    a bug on Windows
-[BUG - MACOS]  a bug on a Mac
-[BUG - LINUX]  a bug on Linux
-[BUG - GEN]    a bug on more than one system, or not tied to one
-[FEATURE]      something new
-[DOCS]         only changes guides or translations
-[TEST]         only changes tests
-Example: [BUG - WIN] Open Chrome when it isn’t on PATH -->
+描述问题、触发条件和修复后的结果，附本仓库 Issue。
 
-## What changes for users?
+## 验证
 
-<!-- Link the issue if applicable. Describe the old and new behavior in one example. -->
+列出 Windows 版本、缩放、模拟或实机测试、失败与跳过项。界面改动附本地合成截图。
 
-## What did you verify?
+## 信任与数据
 
-<!-- Include npm run check for code and npm run smoke for desktop changes. List results and skipped checks. For a bug, show how the test fails before the fix. For desktop changes, include OS, session, scale and what happens on Stop or failure. Use synthetic data. -->
+说明权限、数据目标、存储、依赖、审批、停止或发布流程的变化，附失败和清理验证。
 
-## Does this change access or trust?
-
-<!-- State "No" or describe changes to permissions, data destinations, local storage, dependencies, approvals, CI or releases. Explain the failure case and link updated docs. Report vulnerabilities privately through SECURITY.md. -->
-
-- [ ] I reviewed the full diff, including any generated or assistant-written changes.
-- [ ] I checked the relevant cases in [SECURITY.md](https://github.com/saadkamal/opensky/blob/main/SECURITY.md#reviewing-contributions) and listed anything still untested.
-- [ ] Anything people see or hear follows [DESIGN.md](https://github.com/saadkamal/opensky/blob/main/DESIGN.md), with before and after pictures above.
+- [ ] 已审阅全部差异，包括生成的代码与资源。
+- [ ] 已运行适用的自动化检查，未通过项已列明。
+- [ ] 已保持 [安全规则](../SECURITY.md) 与 [设计规范](../DESIGN.md)。
+- [ ] 没有提交密钥、真实录音、个人截图或未经授权的发布配置。

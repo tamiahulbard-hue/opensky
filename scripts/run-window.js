@@ -19,6 +19,8 @@ else if (
     "window-readback",
     "overlay-smoke",
     "ocr-smoke",
+    "screenshots",
+    "site-smoke",
   ].includes(name)
 )
   throw Error("Unknown window test.");
@@ -28,7 +30,9 @@ try {
     name === "practice-smoke" ||
     name === "window-readback" ||
     name === "overlay-smoke" ||
-    name === "ocr-smoke"
+    name === "ocr-smoke" ||
+    name === "screenshots" ||
+    name === "site-smoke"
       ? Object.fromEntries(
           Object.entries(process.env).filter(([key]) =>
             /^(systemroot|windir|temp|tmp|path|display|xauthority|xdg_runtime_dir|wayland_display)$/i.test(
@@ -42,6 +46,8 @@ try {
     ? ["--ozone-platform=x11"]
     : [];
   const args = [...flags, join(__dirname, name + ".js"), profile];
+  if (name === "screenshots")
+    args.splice(args.length - 1, 0, join(__dirname, "../docs/screenshots"));
   if (name === "desktop-bench-window" && process.argv[3])
     args.push(resolve(process.argv[3]));
   const result = spawnSync(require("electron"), args, {

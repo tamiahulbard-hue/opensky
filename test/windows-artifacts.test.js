@@ -40,7 +40,7 @@ test("Windows local delivery rejects the wrong installer checksum or upstream up
   const update = {
     provider: "generic",
     url: require("../scripts/windows-build").publish.url,
-    updaterCacheDirName: "opensky-windows-updater",
+    updaterCacheDirName: "openskydive-updater",
   };
   verifyUpdate(update);
   assert.throws(() =>

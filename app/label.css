@@ -21,7 +21,7 @@
   box-shadow:
     0 0 0 2px var(--color-primary),
     0 5px 14px -3px var(--color-shadow);
-  color: var(--color-text);
+  color: var(--color-on-accent);
   font-family: system-ui, sans-serif;
   font-size: var(--size-label);
 }
@@ -97,7 +97,7 @@
   /* Centered with margins, so arriving can still scale it. */
   margin: -13.5px 0 0 -13.5px;
 }
-/* Opensky's own pointer. It points up and to the left, like the one people
+/* OpenSkydive's own pointer. It points up and to the left, like the one people
    know. The margins put its tip on the exact coordinate. Leave transform
    to movePointer so the first fade cannot move it to the window origin. */
 .pointer {

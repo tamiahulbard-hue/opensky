@@ -9,7 +9,7 @@ app.commandLine.appendSwitch("disable-background-networking");
 const page =
   "data:text/html;charset=utf-8," +
   encodeURIComponent(
-    '<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src \'none\'"><title>Opensky Windows input test</title><button>Test</button><p><textarea rows="6" cols="36"></textarea></p>',
+    '<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src \'none\'"><title>OpenSkydive input test</title><button>Test</button><p><textarea rows="6" cols="36"></textarea></p>',
   );
 async function openWindow() {
   const win = new BrowserWindow({
@@ -93,7 +93,7 @@ async function run() {
     };
     const check = async () =>
       assert(await read("document.activeElement===field"));
-    const text = "中文測試42\r\nOpensky🌐";
+    const text = "中文測試42\r\nOpenSkydive🌐";
     await typeWindowsText(text, driver, check, wait, editor);
     assert.equal(await read("field.value"), text.replace("\r\n", "\n"));
     const expected = await read("field.value");

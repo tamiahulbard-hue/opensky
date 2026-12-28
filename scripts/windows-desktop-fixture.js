@@ -7,7 +7,7 @@ const visibility = require("../app/visibility");
 const { windowsApps, openWindowsApp } = require("../app/windows-apps");
 
 // Run the real request, review and input code on a simulated Windows desktop.
-// Time only passes while Opensky waits, so every race here happens every time.
+// Time only passes while OpenSkydive waits, so every race here happens every time.
 const ENTER = 13;
 function desktop(t, { locale = "en", gap = 8, access } = {}) {
   const state = {
@@ -101,7 +101,7 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
     move() {},
     click: () => {
       state.sent.push(["click"]);
-      state.clicks++; // Windows counts Opensky's own presses too.
+      state.clicks++; // Windows counts OpenSkydive's own presses too.
       state.onClick?.();
     },
   };

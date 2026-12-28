@@ -1,70 +1,25 @@
-name: 🪟 Bug on Windows
-description: Something doesn’t work on Windows, including installing or opening Opensky.
+name: Windows 问题
+description: 报告 OpenSkydive 的可复现问题。
 title: "[BUG - WIN] "
 body:
-  - type: markdown
-    attributes:
-      value: |
-        If someone already reported this, add your result to their issue.
-        Use sample data. Leave out private prompts, personal paths, logs, screenshots, recordings and keys.
-        [Report security issues privately](https://github.com/saadkamal/opensky/security/advisories/new).
   - type: input
     id: environment
     attributes:
-      label: Which build and desktop did you try?
-      description: Include the download version and package or the source commit, OS, architecture, desktop session and display scale if known.
-      placeholder: Windows 11, x64, one display at 125%, Setup or ZIP, version …
-    validations:
-      required: true
-  - type: dropdown
-    id: connection
-    attributes:
-      label: Which connection were you using?
-      options:
-        - Before setup or during installation
-        - Built-in command
-        - ChatGPT subscription · Codex
-        - Gemini Live · Google AI Studio
-        - Gemini Live · OpenRouter
-        - OpenAI API · Realtime
-        - Custom OpenAI-compatible API
-        - DeepSeek API
-        - OpenRouter API
-        - TrustedRouter API
-        - Vercel AI Gateway
-        - MonstarX Studio
-        - Ollama
-        - MiniCPM Live
-        - Other or unknown
-  - type: dropdown
-    id: priority
-    attributes:
-      label: "Priority: how important is this to you?"
-      description: Your own view, from 10 to 100. There’s no wrong answer. It helps me decide what to look at first.
-      options:
-        - 100 · I can’t use Opensky at all
-        - 90 · It did something it shouldn’t have
-        - 80 · Something I need every day doesn’t work
-        - 70 · It fails most of the time
-        - 60 · It fails now and then
-        - 50 · There’s a way around it, but it’s annoying
-        - 40 · It slows me down a little
-        - 30 · It looks or reads wrong
-        - 20 · A small detail
-        - 10 · Just so you know
+      label: 版本与环境
+      description: 应用提交、Windows 构建号、CPU、屏幕数量和缩放。
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: How can we reproduce it?
-      description: Include a safe example. Say whether you typed, spoke or clicked, and what you expected.
+      label: 复现步骤
+      description: 使用固定示例，不上传私人画面或密钥。
     validations:
       required: true
   - type: textarea
-    id: outcome
+    id: result
     attributes:
-      label: What happened instead?
-      description: Include the last short status or error, how often it happens and whether Stop worked if the app opened.
+      label: 预期与实际结果
+      description: 包括停止、拒绝、切窗与人工接管的表现。
     validations:
       required: true

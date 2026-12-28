@@ -8,7 +8,7 @@ test("the Windows installer, archive, login ID and user profile are independent"
   const { id, product, isolate } = require("../app/windows-fork");
   const spec = require("../scripts/windows-build");
   const source = require("../package.json").build;
-  assert.notEqual(spec.appId, source.appId);
+  assert.equal(spec.appId, source.appId);
   assert.equal(spec.appId, id);
   assert.equal(spec.extraMetadata.productName, product);
   assert.equal(spec.extraMetadata.homepage, "https://github.com/" + repo);
@@ -27,12 +27,10 @@ test("the Windows installer, archive, login ID and user profile are independent"
   const name = spec.extraMetadata.name ?? require("../package.json").name;
   assert.equal(
     getWindowsInstallationDirName({ sanitizedName: name }, false),
-    "opensky-windows",
+    "openskydive",
   );
-  assert.notEqual(
-    name.toLowerCase(),
-    require("../package.json").name.toLowerCase(),
-  );
+  assert.notEqual(name.toLowerCase(), "opensky");
+  assert.equal(name, require("../package.json").name);
   assert.equal(spec.afterPack, source.afterPack);
   assert.deepEqual(spec.win.extraResources, source.win.extraResources);
   assert(spec.publish.url.includes(repo + "/releases/"));
@@ -47,7 +45,7 @@ test("the Windows installer, archive, login ID and user profile are independent"
     for (const dir of [path.join(root, product), userData, root])
       fs.rmdirSync(dir);
   });
-  const paths = { appData: root, userData };
+  const paths = { appData: root, userData: path.join(root, product) };
   const app = {
     getPath: (key) => paths[key],
     setPath: (key, val) => (paths[key] = val),
@@ -87,7 +85,7 @@ test("Windows fork ignores upstream assets and never installs an unsigned releas
   updates.schedule(false);
   assert.equal(updates.timer, undefined);
   assert.equal(await updates.latest(), undefined);
-  files = releases("OpenskyWindows-1.2.3-win-x64-Setup.exe");
+  files = releases("OpenSkydive-1.2.3-win-x64-Setup.exe");
   await updates.check();
   const catalog =
     "https://api.github.com/repos/" + repo + "/releases?per_page=30";

@@ -1,7 +1,7 @@
 const path = require("node:path");
 const fs = require("node:fs");
-const id = "io.github.tamiahulbard-hue.opensky.windows";
-const product = "OpenskyWindows";
+const id = "io.github.tamiahulbard-hue.openskydive";
+const product = "OpenSkydive";
 const repository = "tamiahulbard-hue/opensky";
 function isolate(app) {
   const root = app.getPath("appData");
@@ -9,7 +9,7 @@ function isolate(app) {
   // Preserve an explicit test profile. Never copy settings or keys.
   if (
     path.resolve(old).toLowerCase() ===
-    path.resolve(root, "Opensky").toLowerCase()
+    path.resolve(root, "OpenSkydive").toLowerCase()
   ) {
     const folder = path.join(root, product);
     fs.mkdirSync(folder, { recursive: true });

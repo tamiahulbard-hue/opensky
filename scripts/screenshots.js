@@ -1,10 +1,11 @@
-// Render only the isolated Opensky windows. Never capture the user's desktop.
+// Render only the isolated OpenSkydive windows. Never capture the user's desktop.
 const { app, BrowserWindow, shell, systemPreferences } = require("electron");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { setTimeout: wait } = require("node:timers/promises");
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), "opensky-gallery-"));
+const dir =
+  process.argv[3] || fs.mkdtempSync(path.join(os.tmpdir(), "opensky-gallery-"));
 app.setPath("userData", dir);
 app.setVersion(require("../package.json").version);
 app.getPreferredSystemLanguages = () => ["en-US"];
@@ -100,7 +101,11 @@ app
       'input.value="";finish({kind:"reply",text:"You’re over in two places:\\n- **Groceries** by 142\\n- **Eating out** by 141\\n\\nThe rest is on track."});input.blur()',
     );
     for (const page of ["main", "ai", "voice", "ask", "access", "more"])
-      await shot("settings-" + page, "bar", `openSettings("${page}")`);
+      await shot(
+        "settings-" + page,
+        "bar",
+        `closeSettings();openSettings("${page}")`,
+      );
     await find("bar").webContents.executeJavaScript(
       'closeSettings();sky.invoke("openSetup","welcome");0',
     );

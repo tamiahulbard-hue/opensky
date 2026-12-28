@@ -2,9 +2,10 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const { hourly, geminiHourly, scenarios, table } = require("../scripts/costs");
-test("published spending examples match the calculator", () => {
+test("historical workload fixtures remain reproducible without advertising current prices", () => {
   const doc = fs.readFileSync(require.resolve("../docs/costs.md"), "utf8");
-  assert(doc.includes(table()));
+  assert(doc.includes("不沿用上游价格估算"));
+  assert(table().includes("OpenAI Realtime"));
   const regular = hourly(scenarios[1]);
   assert.equal(regular.realtime.toFixed(2), "1.33");
   assert.equal(regular.gateway.toFixed(2), "0.92");

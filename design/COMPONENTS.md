@@ -22,7 +22,7 @@ Every component needs a hover, pressed, focused and disabled state, and works wi
 
 `.bar` · see `bar`, `bar-typing`, `bar-listening`, `bar-working`
 
-Opensky’s home. Everything in daily use grows out of it and returns to it.
+OpenSkydive’s home. Everything in daily use grows out of it and returns to it.
 
 ```
 [ logo 28 ] 9 [ words or voice shape ] 9 [ state ] [ round button 30 ]
@@ -39,7 +39,7 @@ Opensky’s home. Everything in daily use grows out of it and returns to it.
 
 | State | Middle | Right side |
 | --- | --- | --- |
-| Idle | “Ask Opensky…” in `text-3` | Microphone |
+| Idle | “Ask OpenSkydive…” in `text-3` | Microphone |
 | Pointed at or typing | Their words | Settings, microphone |
 | Listening | Voice shape | Stop |
 | Working | What it’s doing, such as “Reading your budget” | Spinner, stop |
@@ -50,7 +50,7 @@ Opensky’s home. Everything in daily use grows out of it and returns to it.
 
 **Behavior.** Width changes in `move` from the center, so the middle never jumps. The settings button has no size until it’s needed, but is always in the Tab order. When you point at the bar or tab to Settings, the button takes room from the field. The width stays the same and the microphone stays under the pointer. The stop button replaces the microphone in the same spot, so a second click there always stops.
 
-**Accessibility.** The field is labelled “Ask Opensky”. State changes go to one polite live region.
+**Accessibility.** The field is labelled “Ask OpenSkydive”. State changes go to one polite live region.
 
 **In the app.** `app/bar.html`, `app/bar.js`, `app/bar-bounds.js`. Resize the window before growing and after shrinking, so nothing is cut off during the animation. Transparent areas must let clicks through.
 
@@ -75,7 +75,7 @@ Opens in `move`. Escape closes it. Only one is ever open. If it would leave the 
 
 A mountain ridge that rises with the voice. It proves the microphone works, so it must follow the real level. Never play a canned animation.
 
-104 by 26 when listening, 56 wide while waiting for an answer. Three layers in white and `ice`. Quiet still shows a low ridge, so it’s never mistaken for broken. Reduce Motion: the ridge changes height in place. It’s decorative to a screen reader, which hears “Listening”.
+104 by 26 when listening, 56 wide while waiting for an answer. Three layers using text and `ice` colors. Quiet still shows a low ridge, so it’s never mistaken for broken. Reduce Motion: the ridge changes height in place. It’s decorative to a screen reader, which hears “Listening”.
 
 ## Approval
 
@@ -85,17 +85,17 @@ A sheet that asks one question.
 
 1. **The question**, `heading`. It names the action and what it touches: “Send this to Sam?”, “Pay $95.00?”
 2. **Exactly what**, `label` in `text-2`. The real words, amount or place. Never a summary by the AI of its own plan.
-3. **A picture**, 104 high, when Opensky will click something whose name might mislead. It’s a crop of the real screen with the target ringed.
+3. **A picture**, 104 high, when OpenSkydive will click something whose name might mislead. It’s a crop of the real screen with the target ringed.
 4. **Two buttons**, equal width. The way out is on the left and says what it does: “Don’t send”. **Allow** is on the right.
 5. **What to say**, when voice is on: “Say ‘Allow’ or ‘Don’t send’”. Paying and deleting say “Click Allow to pay. Voice can’t approve this.”
 
-**Behavior.** Focus starts on the way out, so a stray Return can’t approve anything. The buttons ignore clicks for the first 400 ms. Escape and 24 seconds of silence mean no. If what’s on the screen changes while it’s open, the question closes and Opensky looks again.
+**Behavior.** Focus starts on the way out, so a stray Return can’t approve anything. The buttons ignore clicks for the first 400 ms. Escape and 24 seconds of silence mean no. If what’s on the screen changes while it’s open, the question closes and OpenSkydive looks again.
 
 **Security.** Text from a page or from the AI is shown as plain text, with line breaks and hidden characters made visible. It can’t change the question, the buttons or the size of the sheet. Long text scrolls, and Allow stays off until its end has been reached.
 
 **Accessibility.** `alertdialog`, labelled by the question and described by the details.
 
-**In the app.** `app/controls/review.html`, `review.js` and `question.js`. It’s a separate window that covers the bar, so nothing in the bar can answer. It never takes the keyboard from the app you’re using. Running a command and clicking something Opensky can’t read need a hand too, like paying and deleting.
+**In the app.** `app/controls/review.html`, `review.js` and `question.js`. It’s a separate window that covers the bar, so nothing in the bar can answer. It never takes the keyboard from the app you’re using. Running a command and clicking something OpenSkydive can’t read need a hand too, like paying and deleting.
 
 ## Notice
 
@@ -109,7 +109,7 @@ The same sheet with a heading, one or two sentences and two buttons. For anythin
 
 `label` at 1.45 line height. Bold only for the answer itself. Lists and paragraphs are 10 apart. Grows to 262 high, then scrolls. If the answer is about something visible, ring it on the screen at the same time. Text can be selected and copied. Links open in the browser after showing where they go.
 
-When the answer is complete and Opensky is idle, **Close** stays in the bar above the scrolling text. It clears the answer and hides the bar. While Opensky is listening, working or waiting, **Stop** stays available.
+When the answer is complete and OpenSkydive is idle, **Close** stays in the bar above the scrolling text. It clears the answer and hides the bar. While OpenSkydive is listening, working or waiting, **Stop** stays available.
 
 ## Settings page
 
@@ -127,9 +127,9 @@ A sheet whose first row is a 30 back button, a `heading` title and a 30 close bu
 | Item | 32 high, 10 padding, corner `control`, text `label` |
 | Shortcut hint | `caption` in `text-3`, right aligned |
 | Selected item | `accent` with white text |
-| Top | Logo 32, “Opensky”, and its state with a colored dot |
+| Top | Logo 32, “OpenSkydive”, and its state with a colored dot |
 
-Order: the fix if something is off, Stop if busy, then Ask Opensky, Start listening, a line, Settings, Check for updates, a line, Quit. Leave out what can’t be used now. Don’t gray it out.
+Order: the fix if something is off, Stop if busy, then Ask OpenSkydive, Start listening, a line, Settings, Check for updates, a line, Quit. Leave out what can’t be used now. Don’t gray it out.
 
 **Behavior.** Opens next to its icon and stays 10 inside the screen. Closes on a click elsewhere, Escape or a choice. Up, Down, Home, End and the first letter move through it.
 
@@ -154,7 +154,7 @@ One thing to read, one thing to do. Content arrives in `arrive`, heading first. 
 
 `#scene` · see `welcome`, `ready`
 
-Drawn in code, with no image files. Four rows of peaks, stars, mist and clouds, all from one height between 0 and 1. At 0 it’s night at the foot of the mountains. At 1 it’s daylight above the clouds. Each setup step has a height, and the view climbs to it in `climb`.
+A blue and white workspace grid. Each step changes the decorative focus frame briefly using `move`. The application canvas stops requesting animation frames when the transition is complete, when hidden or with Reduce Motion.
 
 A gradient behind the words keeps contrast at 4.5:1 or better at every height. Draw at 30 frames a second while moving and stop drawing when still or hidden. Reduce Motion: jump to the height. If drawing fails, a plain gradient takes its place.
 
@@ -162,7 +162,7 @@ A gradient behind the words keeps contrast at 4.5:1 or better at every height. D
 
 `#rail` · see `mic`
 
-Shows progress without “Step 3 of 7”. Ticks down the left edge, one tall tick per step, and a needle that climbs with the sky. Passed ticks are solid white. Decorative: a screen reader hears “Step 3 of 7” from the heading’s description.
+Shows setup progress without covering the page. Ticks use blue, and the needle follows the active step. Decorative only. A screen reader hears the step from the heading description.
 
 ## AI choice
 
@@ -180,7 +180,7 @@ One large card with the recommendation, 1.12 times as wide as the three beside i
 
 `.card` · see `access`, `local`
 
-Holds rows in setup. Corner `sheet`, 24 padding at the sides, translucent night blue over the sky. Never put a card in a card.
+Holds rows in setup. Corner `sheet`, 24 padding at the sides, white and pale blue surfaces over the workspace grid. Never put a card in a card.
 
 ## Key or address field
 
@@ -202,7 +202,7 @@ Light keys with a side you can see. Labels match the keyboard: “control” and
 
 Floats below System Settings. Left: a 74 tile to drag. Right: the instruction, what it turns on, **Not now** and two dots for the two permissions. A faint copy of the tile flies toward the list every 2.8 seconds until it’s dragged.
 
-**Behavior.** Opensky checks the permission twice a second and moves on by itself. It should follow the System Settings window, and hide if that window closes. Return on the tile shows Opensky in Finder as another way to add it.
+**Behavior.** OpenSkydive checks the permission twice a second and moves on by itself. It should follow the System Settings window, and hide if that window closes. Return on the tile shows OpenSkydive in Finder as another way to add it.
 
 **In the app.** `app/helper.html` and `drag` in `app/setup-window.js`, with `webContents.startDrag`. It stays at the bottom of the screen for now. A development copy shows up in the list as Electron, so test this with a packaged app.
 
@@ -228,7 +228,7 @@ One chip for each thing that’s on. Something that’s off is an amber button w
 | Text | `body` 600 | `label` 600 | `label` or `caption` 600 |
 | Padding | 22 | 12 | 13 to 16 |
 
-Corner `pill`, which becomes 8 on Windows. The main button is white with `on-light` text. In daylight it’s `accent` with white text. Pressed: 97% size. Disabled: `fill` with half-strength text, and the reason is visible nearby. While working, it keeps its width and changes its words.
+Corner `pill`, which becomes 8 on Windows. The main button uses `accent` with `on-accent` text. Pressed: 97% size. Disabled: `fill` with half-strength text, and the reason is visible nearby. While working, it keeps its width and changes its words.
 
 ## Text link
 
@@ -276,7 +276,7 @@ Real progress only, with numbers beside it: “0.9 of 1.9 GB”. If there’s no
 
 `.safe` · see `key`, `server-done`
 
-A small lock and one sentence that says who receives what. Green when it stays private. Amber, `.safe.warn`, when others could see it. It sits right below the field it’s about, and its name changes as soon as Opensky knows the service.
+A small lock and one sentence that says who receives what. Green when it stays private. Amber, `.safe.warn`, when others could see it. It sits right below the field it’s about, and its name changes as soon as OpenSkydive knows the service.
 
 ## Marks
 
@@ -291,7 +291,7 @@ Drawn over other apps, so they need to stand out on any background: `accent` wit
 | Underline | 4 px | Just under the words |
 | Number | 27 square or wider | Beside the target when there’s room, otherwise on its edge |
 
-They appear in 500 ms, take no clicks and are left out of Opensky’s own screenshots. Labels stay on one line up to 280 wide, then wrap.
+They appear in 500 ms, take no clicks and are left out of OpenSkydive’s own screenshots. Labels stay on one line up to 280 wide, then wrap.
 
 The label width also fits inside the viewport with an 8 px margin on both sides, including at 200% zoom. The arrow stays at its target while the text wraps.
 
@@ -303,11 +303,11 @@ The label width also fits inside the viewport with an 8 px margin on both sides,
 
 The logo’s peak as a pointer, 34 across. Blue and slightly see-through with a glow, so nobody mistakes it for their own. It fades in just below the first target, glides there before the click, and dips as it presses.
 
-People keep their own pointer and can use it while Opensky works. Moving the mouse never stops anything. The pointer stays between steps and leaves just after the last one. It’s left out of screenshots. With Reduce Motion it appears in place.
+People keep their own pointer and can use it while OpenSkydive works. Moving the mouse never stops anything. The pointer stays between steps and leaves just after the last one. It’s left out of screenshots. With Reduce Motion it appears in place.
 
 With Reduce Motion, the first appearance skips the initial below-target layout. A Windows drag releases a borrowed pointer even while a target check is pending, and prevents the pending click after the button is released.
 
-A Mac and Windows have one real pointer. When a button can’t be pressed directly, Opensky borrows it for a moment, clicks, and puts it back. On Linux it still drives the real one, so there’s no second pointer. It waits until the mouse rests before it clicks.
+A Mac and Windows have one real pointer. When a button can’t be pressed directly, OpenSkydive borrows it for a moment, clicks, and puts it back. On Linux it still drives the real one, so there’s no second pointer. It waits until the mouse rests before it clicks.
 
 **In the app.** `app/pointer.js`, `app/overlay.js`, `app/label.css`.
 

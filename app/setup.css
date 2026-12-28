@@ -84,7 +84,7 @@
   width: 20px;
 }
 #rail i {
-  background: var(--color-primary);
+  background: var(--color-accent);
   height: 1.5px;
   left: 0;
   opacity: 0.3;
@@ -101,7 +101,7 @@
 #rail #needle {
   height: 2.5px;
   opacity: 1;
-  transition: top var(--motion-climb) var(--ease-out);
+  transition: top var(--motion-move) var(--ease-out);
   width: 20px;
 }
 
@@ -593,7 +593,7 @@ h1 {
   width: 7px;
 }
 .pips .now {
-  background: var(--color-primary);
+  background: var(--color-accent);
 }
 
 /* The tile to drag into System Settings */

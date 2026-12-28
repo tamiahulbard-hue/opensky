@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-<defs><linearGradient id="sky" x2=".8" y2="1"><stop stop-color="#66d7ff"/><stop offset=".55" stop-color="#268bff"/><stop offset="1" stop-color="#3844df"/></linearGradient></defs>
-<rect width="128" height="128" rx="32" fill="url(#sky)"/>
-<path fill="#fff" d="M18 87 65 29q4-5 7 1l37 57-38-24z"/>
-<path fill="#b8ebff" d="m38 95 33-24 23 17-24-6z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="OpenSkydive">
+<defs><linearGradient id="tile" x2=".8" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#e8f1ff"/></linearGradient></defs>
+<rect x="1" y="1" width="126" height="126" rx="28" fill="url(#tile)" stroke="#afc8ed" stroke-width="2"/>
+<path d="M31 49V37a6 6 0 0 1 6-6h12m30 0h12a6 6 0 0 1 6 6v12m0 30v12a6 6 0 0 1-6 6H79m-30 0H37a6 6 0 0 1-6-6V79" fill="none" stroke="#125fd6" stroke-width="6" stroke-linecap="round"/>
+<path d="m51 46 36 29-20 3-8 18z" fill="#125fd6" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
 </svg>

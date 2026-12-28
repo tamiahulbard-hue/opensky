@@ -1,4 +1,6 @@
-# Opensky Windows 实时桌面助手开发任务书
+# OpenSkydive Windows 实时桌面助手开发任务书
+
+软件已更名为 OpenSkydive，新的标识、界面和整理范围见[品牌记录](branding.zh-CN.md)。下文历史包名和测试数据保留原样。
 
 查看[逐项验收记录、内部包校验值和未完成项](windows-acceptance.zh-CN.md)。
 

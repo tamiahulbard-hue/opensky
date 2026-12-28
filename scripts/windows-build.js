@@ -21,7 +21,7 @@ module.exports = {
   productName: product,
   // NSIS uses the package name for per-user installation and updater cache.
   extraMetadata: {
-    name: "opensky-windows",
+    name: "openskydive",
     productName: product,
     homepage,
     bugs: { url: homepage + "/issues" },

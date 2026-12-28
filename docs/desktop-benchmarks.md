@@ -7,7 +7,7 @@ npm run bench:desktop
 npm run bench:desktop:window
 ```
 
-On headless Linux use `xvfb-run -a npm run bench:desktop:window`. The first command runs in memory. The second runs the same tasks in a hidden, sandboxed Electron window with its own temporary profile. Chromium lays out the controls and handles the clicks inside that document. Neither runner sends operating system input.
+Run the graphical checks in an isolated Windows test session. They do not replace native input or real model acceptance.
 
 ## Windows baseline
 

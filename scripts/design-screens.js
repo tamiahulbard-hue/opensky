@@ -47,7 +47,7 @@ async function photograph() {
       continue;
     current = screen.id;
     try {
-      await run(`setOS("mac");openScreen(${JSON.stringify(screen.id)})`);
+      await run(`setOS("win");openScreen(${JSON.stringify(screen.id)})`);
     } catch (error) {
       errors.push(`${screen.id}: ${error.message}`);
       continue;

@@ -30,8 +30,8 @@ const { takeProviderEnvironment } = require("./providers");
 const { proxyVariables } = require("./proxy");
 const { connectorPath } = require("./connector");
 
-// Opensky shares its sign-in with the person's own Codex, and Codex reads their
-// settings with it. Their tools would act without Opensky's checks, so the AI
+// OpenSkydive shares its sign-in with the person's own Codex, and Codex reads their
+// settings with it. Their tools would act without OpenSkydive's checks, so the AI
 // gets the desktop tool and nothing else. Codex ignores a name it doesn't know.
 const settings = [
   'model_provider="openai"',
@@ -100,7 +100,7 @@ function command() {
     if (win && existsSync(js)) return ["node.exe", [js]];
   }
   throw Error(
-    "Sign in with ChatGPT in Settings first. Opensky adds the Codex CLI for you.",
+    "Sign in with ChatGPT in Settings first. OpenSkydive adds the Codex CLI for you.",
   );
 }
 
@@ -185,7 +185,7 @@ class Server {
     await this.request("initialize", {
       clientInfo: {
         name: "opensky",
-        title: "Opensky",
+        title: "OpenSkydive",
         version: require("../package.json").version,
       },
       capabilities: { experimentalApi: true },
@@ -289,7 +289,7 @@ class Subscription {
   }
   async start() {
     if (!(await this.server.account()))
-      throw Error("Sign in with ChatGPT in Opensky Settings.");
+      throw Error("Sign in with ChatGPT in OpenSkydive Settings.");
     const cwd = tmpdir();
     const [{ data }, mcp_servers] = await Promise.all([
       this.server.request("model/list"),

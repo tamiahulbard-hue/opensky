@@ -1,8 +1,8 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { translate } = require("./i18n");
-const repository = "saadkamal/opensky";
 const fork = require("./windows-fork");
+const repository = fork.repository;
 const day = 24 * 60 * 60 * 1000;
 const versionPattern = /^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/;
 function newer(a, b) {
@@ -51,7 +51,7 @@ function findUpdate(releases, current, platform, arch, windowsFork = false) {
     }[platform];
     if (!target) continue;
     const prefix =
-      (windowsFork ? fork.product : "Opensky") + "-" + version + "-";
+      (windowsFork ? fork.product : "OpenSkydive") + "-" + version + "-";
     const file = prefix + target[0];
     const manual =
       platform === "linux"
@@ -86,7 +86,7 @@ function verifyManifest(info, target) {
 }
 
 // Can this copy replace itself? Not from a disk image, an unpacked archive or
-// a folder Opensky can’t write to. Those get a link to the new version.
+// a folder OpenSkydive can’t write to. Those get a link to the new version.
 function installsItself({
   platform = process.platform,
   execPath = process.execPath,
@@ -104,7 +104,9 @@ function installsItself({
   if (platform === "darwin")
     return !/^\/Volumes\/|\/AppTranslocation\//.test(execPath);
   if (platform === "win32")
-    return exists(path.join(path.dirname(execPath), "Uninstall Opensky.exe"));
+    return exists(
+      path.join(path.dirname(execPath), "Uninstall OpenSkydive.exe"),
+    );
   return !!env.APPIMAGE && writable(path.dirname(env.APPIMAGE));
 }
 
@@ -150,7 +152,7 @@ class Updates {
       "https://api.github.com/repos/" + repo + "/releases?per_page=30";
     this.current = app.getVersion();
   }
-  // Only a saved “on” starts the daily check. Until Opensky has said that it
+  // Only a saved “on” starts the daily check. Until OpenSkydive has said that it
   // asks GitHub, nothing is sent.
   schedule(choice) {
     this.close();
@@ -187,7 +189,7 @@ class Updates {
     const response = await this.request(this.catalog, {
       headers: {
         Accept: "application/vnd.github+json",
-        "User-Agent": "Opensky-update-check",
+        "User-Agent": "OpenSkydive-update-check",
       },
       redirect: "error",
       signal: AbortSignal.timeout(12000),
@@ -248,7 +250,7 @@ class Updates {
       this.offer = null;
       if (!update) {
         await this.confirm(
-          this.tr("Opensky is up to date"),
+          this.tr("OpenSkydive is up to date"),
           this.tr(
             "You’re running {version}. No newer compatible download is available.",
             { version: this.current },
@@ -259,7 +261,7 @@ class Updates {
       if (!this.ready) {
         const canInstall = this.canInstall(update);
         const accept = await this.confirm(
-          this.tr("Opensky {version} is available", {
+          this.tr("OpenSkydive {version} is available", {
             version: update.version,
           }),
           this.tr(
@@ -279,12 +281,14 @@ class Updates {
         return await this.confirm(
           this.tr("Update downloaded"),
           this.tr(
-            "Stop what Opensky is doing, then check for updates again to restart.",
+            "Stop what OpenSkydive is doing, then check for updates again to restart.",
           ),
         );
       if (
         await this.confirm(
-          this.tr("Opensky {version} is ready", { version: update.version }),
+          this.tr("OpenSkydive {version} is ready", {
+            version: update.version,
+          }),
           this.tr("It restarts in a few seconds and keeps your settings."),
           "Restart",
         )
@@ -325,7 +329,7 @@ class Updates {
   }
   report(percent) {
     this.percent = percent;
-    const text = this.tr("Getting Opensky {version}", {
+    const text = this.tr("Getting OpenSkydive {version}", {
       version: this.getting,
     });
     if (this.quiet) this.progress(text);
@@ -346,7 +350,7 @@ class Updates {
         this.report(Math.max(0, Math.min(100, Math.round(percent))));
       });
       // The new AppImage has the new version in its name. This comes while
-      // Opensky quits, and it may not open again by itself.
+      // OpenSkydive quits, and it may not open again by itself.
       engine.on("appimage-filename-updated", (file) => this.renamed(file));
       // Squirrel can still reject the signature after quitAndInstall is called.
       engine.on("error", () => {

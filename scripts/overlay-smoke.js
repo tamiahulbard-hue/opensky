@@ -1,4 +1,4 @@
-// Draw and inspect only Opensky's overlay in a temporary profile.
+// Draw and inspect only OpenSkydive's overlay in a temporary profile.
 const { app, BrowserWindow, session } = require("electron");
 const { join } = require("node:path");
 const { mkdirSync } = require("node:fs");

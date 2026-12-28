@@ -52,8 +52,12 @@ function manifest(appId) {
   const source = require("../package.json");
   if (appId !== require("../app/windows-fork").id) return source;
   const { name, productName } = require("./windows-build").extraMetadata;
-  if (!name || name === source.name)
-    throw Error("Shared Windows package name.");
+  if (
+    name !== "openskydive" ||
+    name !== source.name ||
+    productName !== "OpenSkydive"
+  )
+    throw Error("Unexpected Windows package identity.");
   return { ...source, name, productName };
 }
 function verifyResources(root, electronPlatformName, cpu, projectDir, appId) {
@@ -146,7 +150,7 @@ function verifyResources(root, electronPlatformName, cpu, projectDir, appId) {
     );
   if (electronPlatformName === "win32") {
     const fork = require("../app/windows-fork");
-    const executable = appId === fork.id ? fork.product : "Opensky";
+    const executable = appId === fork.id ? fork.product : "OpenSkydive";
     if (cpu === "x64" && ported.length < 2)
       console.warn(
         "Local AI will be slow on Windows for ARM. Run npm run servers:arm64 before a release.",
